@@ -30,11 +30,7 @@ def pictured():
     from placing import place
     z = zipfile.ZipFile(ROOT / "pictures.zip")
     index, squares = json.loads(z.read("index.json")), json.loads(z.read("squares.json"))
-    back, sides = [[n for n in index if n.startswith(k)] for k in ("back.", "side.")]
-    paper = [n for n in back if index[n][3] >= 1322 - 3]
-    R = build(back, sides, [f"sheet.{n}" for n in paper])
-    for n in paper:
-        index[f"sheet.{n}"] = index[n]
+    R = build(*[[n for n in index if n.startswith(k)] for k in ("back.", "side.", "sheet.")])
     fb = skeleton(R)
     frames = place(R, index, squares)
     # "calt" is on unless someone turns it off. The page does that while a piece is in the air, so a mated king waits for the blow.
@@ -42,7 +38,7 @@ def pictured():
     R.top["GSUB"] = [i for i in R.top["GSUB"] if i not in landing]
     R.compile_into(fb.font, extra={"GSUB": [("ss01", R.wide), ("calt", R.after_landing)], "GPOS": list(frames.items())})
     known = set(R.order)
-    add_pictures(fb.font, {n: (z.read(n.replace("sheet.", "") + ".png"), *index[n][:2]) for n in index if n in known})
+    add_pictures(fb.font, {n: (z.read(n + ".png"), *index[n][:2]) for n in index if n in known})
     print(len([n for n in known if ("@" in n or ".aside." in n) and not n.startswith("fall") and n not in index and "." not in n[:2]]), "pictures still missing")
     return R, fb
 

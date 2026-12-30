@@ -22,7 +22,7 @@ def load(name):
     if im is None:
         return None
     im = im.astype(np.float32) / (65535 if im.dtype == np.uint16 else 255)
-    return im[..., ::-1] if im.ndim == 3 else im
+    return im[..., 2::-1] if im.ndim == 3 else im             # to RGB, without transparency
 
 
 def pack(rgb, a, x, y, colours=256):
@@ -113,7 +113,7 @@ class Pen:
         self.grid = np.array(s["grid"], np.float32).reshape(s["ny"] + 1, s["nx"] + 1, 2)
         self.nx, self.ny = s["nx"], s["ny"]
         self.font = ImageFont.truetype(str(ROOT / "scene/assets/NothingYouCouldDo.ttf"), 400)
-        self.size = 204 / 400                        # letters are drawn at 400 and written at 204 sheet pixels
+        self.size = 174 / 400                        # letters are drawn at 400 and written at 174 sheet pixels
         self.noise = cv2.GaussianBlur(np.random.default_rng(3).random((900, 900)).astype(np.float32), (0, 0), 5)
         self.noise = (self.noise - self.noise.min()) / np.ptp(self.noise)
 
@@ -161,7 +161,7 @@ def handwriting(n):
     pen, out = Pen(), {}
     from shaping import WRITTEN
     x, y = paper.cells()[n]
-    base = y - 32
+    base = y - 24
     for ch in WRITTEN:
         rng = random.Random(f"{ch}{n}")
         m, w = pen.letter(ch, rng)
@@ -200,6 +200,20 @@ def tile(a):
     return b.getvalue(), x1 - x0, y1 - y0, x0 - SIDE, y0
 
 
+PAPER, EDGE = 1319, 1352                                # rows of tiles with the score sheet in them; where the paper starts
+
+
+def without_specks(im):
+    """The scanned table has a few drops of pale blue paint. In a small picture they look like dead pixels."""
+    blue = ((im[..., 2] > im[..., 0] + 6) & (im[..., 2] > 34)).astype(np.uint8)
+    n, label, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(blue, np.ones((9, 9), np.uint8)))
+    small = np.zeros(n, np.uint8); small[1:] = stats[1:, 4] < 700
+    x = 1950 if im.shape[1] > W else 1950 - SIDE
+    mask = small[label]; mask[230:530, x:x + 300] = 0               # the cup is painted blue on purpose
+    out = np.clip(im, 0, 255).astype(np.uint8)
+    return np.where(mask[..., None] > 0, cv2.inpaint(out, mask, 5, cv2.INPAINT_TELEA), im)
+
+
 def main():
     boxes = json.loads((RAW / "boxes.json").read_text())
     jobs = []
@@ -210,7 +224,12 @@ def main():
         elif "Kfallen" in name:
             jobs.append((name, name.split("_", 1)[1], True, boxes[name.split("_", 1)[1]], boxes[name]))
     pics, missing = {}, 0
-    base = (np.clip(load("base"), 0, 1) * 255 + np.random.default_rng(1).uniform(0, 1, (H, 2 * SIDE + W, 1))).astype(np.uint8)
+    grain = np.random.default_rng(1).uniform(0, 1, (H, 2 * SIDE + W, 1))
+    table, sides, second = (np.clip(load(n), 0, 1) * 255 for n in ("base", "sides", "continued"))
+    table, sides, second = without_specks(table), without_specks(sides), without_specks(second)
+    base, wide, turned = table + grain, sides + grain, table + grain        # the board; what lies either side; the second sheet
+    turned[:, SIDE:SIDE + W] = second + grain[:, SIDE:SIDE + W]
+    base, wide, turned = (np.clip(p, 0, 255).astype(np.uint8) for p in (base, wide, turned))
     with ProcessPoolExecutor(6) as ex:
         for name, sh, me in ex.map(man, jobs, chunksize=8):
             if me is None:
@@ -233,8 +252,11 @@ def main():
             for j in range(len(CUTS_Y) - 1):
                 for i in range(n):
                     spans.append((f"{kind}.{j}.{i}", (c[i], CUTS_Y[j], min(c[i + 1] + lap, x1 + (lap if kind != "side.r" else 0)), min(CUTS_Y[j + 1] + lap, H))))
-        for (name, _), t in zip(spans, ex.map(tile, [(*b, base) for _, b in spans], chunksize=8)):
+        for (name, _), t in zip(spans, ex.map(tile, [(*b, base if n.startswith("back") else wide) for n, b in spans], chunksize=8)):
             pics[name] = t
+        paper = [(n, (b[0], max(b[1], EDGE), *b[2:])) for n, b in spans if n.startswith("back") and b[1] >= PAPER]
+        for (name, _), t in zip(paper, ex.map(tile, [(*b, turned) for _, b in paper], chunksize=8)):
+            pics[name.replace("back", "sheet")] = t
         for n in range(48):
             x0, y0, x1, y1 = pics[f"patch.{n}"]
             pics[f"patch.{n}"] = tile((x0 + SIDE, y0, x1 + SIDE, y1, base))

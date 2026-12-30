@@ -8,27 +8,36 @@
 @font-face { font-family: "Old Standard"; src: url(OldStandard-Regular.ttf) }
 @font-face { font-family: "Old Standard"; font-style: italic; src: url(OldStandard-Italic.ttf) }
 
-:root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 46px; --tall: calc(100dvh - var(--line)); --em: calc(var(--tall) * 255 / 1920) }
+:root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 46px; --room: calc(100dvh - var(--line));
+        /* fill the width of a wide screen if that costs no more than a strip of table at the top */
+        --tall: clamp(var(--room), 100vw * 1920 / 3416, var(--room) * 1.12); --em: calc(var(--tall) * 255 / 1920) }
 * { box-sizing: border-box }
 body { margin: 0; height: 100dvh; overflow: hidden; background: var(--wall); color: var(--paper) }
 
-header { height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
+header { position: relative; z-index: 1; background: var(--wall); height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
          font: 17px/1 "Old Standard", serif }
 header button, header a { all: unset; cursor: pointer; font-style: italic; padding: 8px 0; border-bottom: 1px solid transparent }
 header button:hover, header a:hover { color: #e6dcc8 }
 header :focus-visible { border-bottom-color: currentColor }
 
 /* The photograph is the text in this field. Nothing else is drawn here. */
-#moves { display: block; width: 100%; height: var(--tall); margin: 0; border: 0; border-radius: 0; background: none; outline: 0;
+#moves { display: block; width: 100%; height: var(--tall); margin: calc(var(--room) - var(--tall)) 0 0; border: 0; border-radius: 0; background: none; outline: 0;
          padding: 0 0 0 calc((100% - var(--tall) * 1080 / 1920) / 2);
          font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01";
          color: #000; caret-color: transparent; cursor: default;
          white-space: pre; overflow: hidden; resize: none }
 #moves::placeholder { color: #000; opacity: 1 }
 #moves::selection { background: none }
+#moves.bare { font: 34px/1.5 "Old Standard", serif; color: var(--paper); caret-color: currentColor; cursor: text; white-space: pre-wrap;
+              padding: 12vh max(8vw, calc(50% - 17em)) }
+#moves.bare::selection { background: #4a4238 }
 
+@media (min-aspect-ratio: 2/1) { #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
+@media (max-width: 1150px) { .spare { display: none } }
+@media (max-width: 480px) { .small { display: none } }
 @media (max-aspect-ratio: 5/8) {
-  :root { --tall: min(100dvh - var(--line), 100vw * 1920 / 1080) }
+  :root { --tall: min(var(--room), 100vw * 1920 / 1080) }
+  #moves { margin: 0 }
   header { gap: 1.1em; font-size: 15px }
   .wide { display: none }
 }
@@ -36,10 +45,12 @@ header :focus-visible { border-bottom-color: currentColor }
 
 <header>
   <span>Type the moves: e4 e5 Nf3</span>
-  <span class="wide">or play through</span>
+  <span class="wide spare">or play through</span>
   <button data-game="opera">Paris 1858</button>
-  <button data-game="immortal">London 1851</button>
-  <button data-game="century" class="wide">New York 1956</button>
+  <button data-game="immortal" class="small">London 1851</button>
+  <button data-game="century" class="wide spare">New York 1956</button>
+  <button id="again" class="wide">Clear the table</button>
+  <button id="bare">Take the font off</button>
   <a href="CheckmateSans.ttf" download class="wide">Download the font</a>
 </header>
 <textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
@@ -59,7 +70,7 @@ function ease() {
   const now = moves.value, longer = now.length > before.length && now.startsWith(before)
   before = now
   motion?.cancel()
-  if (!longer || calm || /[\s+#!?]$/.test(now)) return
+  if (!longer || calm || moves.classList.contains("bare") || /[\s+#!?]$/.test(now)) return
   motion = whole.test(now) ? flip("mv", 24, 480) : flip("up", 6, 130)
 }
 function flip(name, frames, duration) {       // the font holds every frame as a feature: mv01, mv02 ...
@@ -88,6 +99,12 @@ function play(name) {
   playing = setTimeout(next, 700)
 }
 for (const b of document.querySelectorAll("[data-game]")) b.onclick = () => { play(b.dataset.game); moves.focus() }
+document.getElementById("again").onclick = () => { stop(); moves.value = before = ""; moves.focus() }
+document.getElementById("bare").onclick = e => {      // the same text field with an ordinary font: this is all there is
+  motion?.cancel()
+  e.target.textContent = moves.classList.toggle("bare") ? "Put the font back" : "Take the font off"
+  moves.focus()
+}
 
 if (/Firefox/.test(navigator.userAgent)) document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
 </script>

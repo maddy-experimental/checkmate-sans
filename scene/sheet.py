@@ -1,4 +1,7 @@
-"""Prints the score sheet: paper, rules and numbers. Also says where each move is written."""
+"""Prints the score sheet: paper, rules and numbers. Also says where each move is written.
+
+python scene/sheet.py OUT.jpg [continued]    a continuation page has no move numbers, so it fits any part of a long game
+"""
 import json, random, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -28,7 +31,7 @@ def face(style, size):
     return ImageFont.truetype(str(HERE / f"assets/OldStandard-{style}.ttf"), size)
 
 
-def main(out):
+def main(out, continued=False):
     rng = np.random.default_rng(7)
     # paper: fibres at three sizes over an aged off-white
     base = np.zeros((H, W), np.float32)
@@ -39,7 +42,7 @@ def main(out):
     paper = np.stack([227 + base, 217 + base * 1.05, 193 + base * 1.2], -1)
     ink = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(ink)
-    d.text((W // 2, 150), "SCORE OF THE GAME", font=face("Bold", 128), fill=255, anchor="mm")
+    d.text((W // 2, 150), "CONTINUED" if continued else "SCORE OF THE GAME", font=face("Bold", 128), fill=255, anchor="mm")
     small = face("Regular", 78)
     for x0, x1, y, label in ((150, 1390, 330, "White"), (1480, 2720, 330, "Black"), (2810, 3450, 330, "Result")):
         d.text((x0, y), label, font=small, fill=255, anchor="ls")
@@ -54,7 +57,7 @@ def main(out):
             d.line((xs[0], y, xs[3], y), fill=255 if r in (0, ROWS) else 150, width=9 if r in (0, ROWS) else 4)
         for i, x in enumerate(xs):
             d.line((x, TOP, x, TOP + ROWS * ROW), fill=255 if i in (0, 3) else 190, width=8 if i in (0, 3) else 5)
-        for r in range(ROWS):
+        for r in range(0 if continued else ROWS):
             d.text((xs[1] - 34, TOP + r * ROW + 112), str(b * ROWS + r + 1), font=small, fill=240, anchor="rs")
     # letterpress is never even
     wear = Image.fromarray((rng.random((H // 6, W // 6)) * 255).astype("uint8")).resize((W, H), Image.BICUBIC)
@@ -66,4 +69,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "continued" in sys.argv)

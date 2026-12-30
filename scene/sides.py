@@ -30,7 +30,6 @@ def lay(o, at, turn):
 
 # opening books, lying flat, far enough right to throw no shadow on the board
 books = sorted(bring("book_encyclopedia_set_01", "book_encyclopedia_set_01_2k.gltf"), key=lambda o: o.name)
-print("BOOKS", [(o.name, tuple(round(v, 3) for v in o.dimensions)) for o in books][:6])
 z = 0
 for o, turn, dx in zip(books[2:5], (8, -5, 14), (0, .008, -.006)):
     thin = min(range(3), key=lambda i: o.dimensions[i])
@@ -39,8 +38,13 @@ for o, turn, dx in zip(books[2:5], (8, -5, 14), (0, .008, -.006)):
 for o in books:
     o.hide_render = o not in books[2:5]
 for o in bring("round_spectacles", "round_spectacles.gltf"):
-    print("GLASSES", o.name, tuple(round(v, 3) for v in o.dimensions))
     lay(o, (.60, -.36, 0), (o.rotation_euler.x, o.rotation_euler.y, math.radians(24)))
+    nt = next(m for m in o.data.materials if m.name.endswith("_glass")).node_tree     # comes in nearly black
+    clear, shine, mix = (nt.nodes.new("ShaderNode" + k) for k in ("BsdfTransparent", "BsdfAnisotropic", "MixShader"))
+    clear.inputs["Color"].default_value, shine.inputs["Roughness"].default_value = (.9, .92, .9, 1), .03
+    mix.inputs["Fac"].default_value = .1
+    nt.links.new(clear.outputs[0], mix.inputs[1]); nt.links.new(shine.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
 
 # the other player's score sheet, and the ones already filled in
 page = bpy.data.objects["sheet"]

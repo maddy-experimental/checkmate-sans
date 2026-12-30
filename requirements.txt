@@ -1,0 +1,8 @@
+fonttools==4.69.1
+uharfbuzz==0.57.0
+numpy==2.6.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+imagequant==1.1.6
+chess==2.1.0
+zstandard==0.26.0

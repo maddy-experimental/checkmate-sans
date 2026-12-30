@@ -21,7 +21,6 @@ class Rules:
         self.gsub, self.gpos, self.top = [], [], {"GSUB": [], "GPOS": []}
         self.sets, self.set_index = [], {}
         self._cache = {}
-        self.moving = None
 
     # ---- glyphs
     def glyph(self, name, cls=MARK):
@@ -167,7 +166,7 @@ class Rules:
                                   {cls[n]: [([], [], [(0, n)])] for n in numbers})])
 
     # ---- writing the tables
-    def compile_into(self, font, varstore=None, features=("ccmp", "mark"), extra=None):
+    def compile_into(self, font, features=("ccmp", "mark"), extra=None):
         def layout(tag, lookups, feature):
             t = newTable(tag)
             t.table = getattr(ot, tag)()
@@ -200,34 +199,15 @@ class Rules:
                 sl.ScriptRecord.append(sr)
             sl.ScriptCount = 2
             t.table.ScriptList = sl
-            if tag == "GSUB" and self.moving:          # while a piece is in the air, leave some rules out
-                axis_index, skip = self.moving
-                fv = ot.FeatureVariations(); fv.Version = 0x00010000
-                rec = ot.FeatureVariationRecord()
-                cs = ot.ConditionSet(); c = ot.ConditionTable()
-                c.Format, c.AxisIndex, c.FilterRangeMinValue, c.FilterRangeMaxValue = 1, axis_index, -1, -.01
-                cs.ConditionTable, cs.ConditionCount = [c], 1
-                sub = ot.FeatureTableSubstitution(); sub.Version = 0x00010000
-                r = ot.FeatureTableSubstitutionRecord()
-                r.FeatureIndex = [f[0] for f in feats].index(feature)
-                r.Feature = ot.Feature(); r.Feature.FeatureParams = None
-                r.Feature.LookupListIndex = [i for i in self.top[tag] if i not in skip]
-                r.Feature.LookupCount = len(r.Feature.LookupListIndex)
-                sub.SubstitutionRecord, sub.SubstitutionCount = [r], 1
-                rec.ConditionSet, rec.FeatureTableSubstitution = cs, sub
-                fv.FeatureVariationRecord, fv.FeatureVariationCount = [rec], 1
-                t.table.Version, t.table.FeatureVariations = 0x00010001, fv
             font[tag] = t
         layout("GSUB", self.gsub, features[0])
         if self.gpos:
             layout("GPOS", self.gpos, features[1])
         g = newTable("GDEF"); g.table = ot.GDEF()
-        g.table.Version = 0x00010003 if varstore else 0x00010002
+        g.table.Version = 0x00010002
         g.table.GlyphClassDef = self.classes(self.cls, ot.GlyphClassDef)
         g.table.AttachList = g.table.LigCaretList = g.table.MarkAttachClassDef = None
         m = ot.MarkGlyphSetsDef(); m.MarkSetTableFormat = 1
         m.Coverage, m.MarkSetCount = [self.cov(s) for s in self.sets], len(self.sets)
         g.table.MarkGlyphSetsDef = m
-        if varstore:
-            g.table.VarStore = varstore
         font["GDEF"] = g

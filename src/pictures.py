@@ -83,6 +83,15 @@ def man(job):
     colour = np.where(m[..., None] > .02, (a - under * (1 - m[..., None])) / np.maximum(m, .02)[..., None], 0)
     colour = np.clip(colour, 0, 1)
     if not together:
+        # No light reaches the wood right under a man, so it is black. Nobody sees it until he is picked up, and then
+        # it looks like a hole. Where he covers it, swap it for the soft kind of shadow a raised man would throw.
+        covered = np.zeros_like(sa); covered[y:y + a.shape[0], x:x + a.shape[1]] = m
+        # It reaches a little past his base, or the thin dark line where he touches the wood stays behind as a ring.
+        disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+        covered = cv2.GaussianBlur(cv2.dilate((covered > .95).astype(np.float32), disc), (0, 0), 2.5)
+        soft = cv2.GaussianBlur(np.minimum(sa, .86), (0, 0), 4.5)
+        sc = sc * (1 - covered[..., None]) + np.array([.075, .038, .013]) * covered[..., None]
+        sa = sa * (1 - covered) + soft * covered
         return name, pack(sc, sa, *wide[:2], colours=64), pack(colour, m, *tight[:2], colours=160)
     M = np.zeros_like(sa); K = np.zeros_like(sc)
     M[y:y + a.shape[0], x:x + a.shape[1]] = m; K[y:y + a.shape[0], x:x + a.shape[1]] = colour

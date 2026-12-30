@@ -21,7 +21,7 @@ header :focus-visible { border-bottom-color: currentColor }
 /* The photograph is the text in this field. Nothing else is drawn here. */
 #moves { display: block; width: 100%; height: var(--tall); margin: 0; border: 0; border-radius: 0; background: none; outline: 0;
          padding: 0 0 0 calc((100% - var(--tall) * 1080 / 1920) / 2);
-         font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01"; font-variation-settings: "MOVE" 1, "LIFT" 1;
+         font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01";
          color: #000; caret-color: transparent; cursor: default;
          white-space: pre; overflow: hidden; resize: none }
 #moves::placeholder { color: #000; opacity: 1 }
@@ -45,7 +45,7 @@ header :focus-visible { border-bottom-color: currentColor }
 <textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
 
 <script>
-// The font does the chess. This script only eases the font's two axes and types the old games.
+// The font does the chess. This script only turns the font's frames of movement on and off, and types the old games.
 const moves = document.getElementById("moves"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches
 const games = {
   opera: "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#",
@@ -60,9 +60,12 @@ function ease() {
   before = now
   motion?.cancel()
   if (!longer || calm || /[\s+#!?]$/.test(now)) return
-  const axis = whole.test(now) ? "MOVE" : "LIFT"
-  const at = v => ({ fontVariationSettings: `"MOVE" ${axis === "MOVE" ? v : 1}, "LIFT" ${axis === "LIFT" ? v : 1}` })
-  motion = moves.animate([at(0), at(1)], axis === "MOVE" ? { duration: 520, easing: "cubic-bezier(.45,.05,.3,1)" } : { duration: 170, easing: "ease-out" })
+  motion = whole.test(now) ? flip("mv", 24, 480) : flip("up", 6, 130)
+}
+function flip(name, frames, duration) {       // the font holds every frame as a feature: mv01, mv02 ...
+  const book = Array.from({ length: frames - 1 }, (_, i) => ({ easing: "step-end", offset: i / (frames - 1),
+    fontFeatureSettings: `"ss01", ${name === "mv" ? '"calt" 0, ' : ""}"${name}${String(i + 1).padStart(2, 0)}"` }))
+  return moves.animate([...book, { fontFeatureSettings: '"ss01"', offset: 1 }], { duration })
 }
 moves.addEventListener("input", ease)
 moves.addEventListener("beforeinput", e => {

@@ -36,10 +36,11 @@ def pictured():
     for n in paper:
         index[f"sheet.{n}"] = index[n]
     fb = skeleton(R)
-    fb.setupFvar([("MOVE", 0, 1, 1, "Move"), ("LIFT", 0, 1, 1, "Lift")], [])
-    store = place(R, index, squares)
-    R.moving = (0, set(R.after_landing))
-    R.compile_into(fb.font, varstore=store, extra={"GSUB": [("ss01", R.wide)]})
+    frames = place(R, index, squares)
+    # "calt" is on unless someone turns it off. The page does that while a piece is in the air, so a mated king waits for the blow.
+    landing = set(R.after_landing)
+    R.top["GSUB"] = [i for i in R.top["GSUB"] if i not in landing]
+    R.compile_into(fb.font, extra={"GSUB": [("ss01", R.wide), ("calt", R.after_landing)], "GPOS": list(frames.items())})
     known = set(R.order)
     add_pictures(fb.font, {n: (z.read(n.replace("sheet.", "") + ".png"), *index[n][:2]) for n in index if n in known})
     print(len([n for n in known if ("@" in n or ".aside." in n) and not n.startswith("fall") and n not in index and "." not in n[:2]]), "pictures still missing")

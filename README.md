@@ -9,8 +9,9 @@ There is no program here. `CheckmateSans.ttf` is an ordinary font file. The boar
 
 ## What it does
 
-- Type the first letter of a move and that piece lifts. Finish the move and it goes to its new square.
+- Type the first letter of a move and every piece you could mean lifts off the board. Finish the move and the right one goes to its new square.
 - Every move is written on the score sheet, by hand.
+- `Nf3`, `nf3`, `1. Nf3`, `e2e4` and `0-0` all work, so games copied from elsewhere mostly paste straight in.
 - A move that isn't allowed is crossed out in red pencil, and the board stays as it was. The font checks everything: pins, checks, castling rights, en passant, promotion.
 - It notices checkmate by itself (you don't need to type `#`), lays the king down and writes the result.
 - Captured men line up beside the board.
@@ -34,7 +35,7 @@ Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
 A font can hold small replacement rules, meant for things like joining `f` and `i` into one shape. A rule says "when you see these glyphs side by side, swap this one for that one". That's all a font can do. It has no variables, no loops and no memory.
 
-So the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,700 groups of rules.
+So the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,600 groups of rules.
 
 To find checkmate, the font tries every reply the other side has. If each one leaves the king in check, the king falls.
 

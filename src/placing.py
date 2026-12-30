@@ -11,7 +11,8 @@ from shaping import WRITTEN, CELLS
 from tables import SKIP_BASE, SKIP_LIG
 
 FRAMES, UPS = 24, 6
-HOP = {"N": 92, "K": 34, "P": 30, "B": 36, "R": 34, "Q": 38}       # how high a hand carries each piece, in picture pixels
+HELD = 40                                                          # how high a piece is lifted, in picture pixels
+HOP = {"N": 66, "K": 14, "P": 10, "B": 16, "R": 14, "Q": 18}       # and how much higher it goes on the way
 ease = lambda t: t * t * (3 - 2 * t)
 
 
@@ -55,7 +56,7 @@ def place(R, index, squares):
             c, k = name[0], name[1:]
             go = {}
             for h in [f"{c}P@{s}" for s in SQUARES if s[0] == k] if k in FILES else [f"{c}{k}@{s}" for s in SQUARES]:
-                up = 40 * size(h[-2:]) * part
+                up = HELD * size(h[-2:]) * part
                 go |= {h: value(0, -up), "shade." + h: value(up * .55, up * .12)}
             answers.append(([glyph], single(go)))
         return ask(every, look(R, every, answers))
@@ -75,8 +76,8 @@ def place(R, index, squares):
         leave = {}
         for g in every:
             s, m = g[-2:], g.split("@")[0][-1]
-            hop = HOP[m] * size(s) * arc
-            x, y = (hop * .5, hop * .1) if g.startswith("shade") else (0, -hop)
+            hop = (HELD * left + HOP[m] * arc) * size(s)
+            x, y = (hop * .55, hop * .12) if g.startswith("shade") else (0, -hop)
             leave[g] = value(x - at[s][0] * left, y - at[s][1] * left)
         leave = single(leave)
         src = R.patterns([([set(went.values()), {came[s]}], [set(every)], [],

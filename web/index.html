@@ -68,9 +68,11 @@ let before = "", motion, playing
 function ease() {
   const now = moves.value, longer = now.length > before.length && now.startsWith(before)
   before = now
-  motion?.cancel()
-  if (!longer || calm || moves.classList.contains("bare") || /[\s+#!?]$/.test(now)) return
-  motion = whole.test(now) ? flip("mv", 24, 480) : flip("up", 6, 130)
+  if (!longer) motion?.cancel()
+  if (!longer || calm || moves.classList.contains("bare")) return
+  const flying = motion?.playState === "running"
+  if (whole.test(now)) { motion?.cancel(); motion = flip("mv", 24, 480) }
+  else if (/(^|\s)[a-zA-Z]$/.test(now) && !flying) motion = flip("up", 6, 130)      // the last man may still be on his way
 }
 function flip(name, frames, duration) {       // the font holds every frame as a feature: mv01, mv02 ...
   const book = Array.from({ length: frames - 1 }, (_, i) => ({ easing: "step-end", offset: i / (frames - 1),
@@ -78,7 +80,7 @@ function flip(name, frames, duration) {       // the font holds every frame as a
   return moves.animate([...book, { fontFeatureSettings: '"ss01"', offset: 1 }], { duration })
 }
 moves.addEventListener("input", () => {
-  if (moves.value.includes("\n")) moves.value = moves.value.replace(/\s*\n\s*/g, " ")  
+  if (moves.value.includes("\n")) moves.value = moves.value.replace(/\s*\n\s*/g, " ")
   ease()
 })
 moves.addEventListener("beforeinput", e => {

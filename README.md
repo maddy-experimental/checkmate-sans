@@ -2,10 +2,10 @@
 
 A font that plays out chess games using no code, only the font file. Type the moves in any text editor and the letters turn into the board.
 
-[![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)](recordings/demo/CLIP.mp4)
-**[▶ Watch the demo](recordings/demo/CLIP.mp4)** (LENGTH)
+[![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)](recordings/demo/full-run-start-to-finish.mp4)
+**[▶ Watch the demo](recordings/demo/full-run-start-to-finish.mp4)** (1:24)
 
-There is no program here. `CheckmateSans.ttf` is an ordinary font file. The board, the pieces, the handwriting and the rules of chess are all inside it, and the only thing you see is a line of text: `e4 e5 Nf3`.
+`CheckmateSans.ttf` is an ordinary font file. The board, the pieces, the handwriting and the rules of chess are all inside it. The picture above is one line of text: `e4 e5 Nf3 d6 d4 Bg4 …`
 
 ## What it does
 
@@ -29,21 +29,19 @@ python3 -m http.server 8000
 
 Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
-**In a text editor**: install `web/CheckmateSans.ttf`, choose Checkmate Sans at about 90 pt, turn spell-check off, and type. It has been tried in GNOME Text Editor and LibreOffice on Linux. Each line of text is its own table.
+**In a text editor**: install `web/CheckmateSans.ttf`, choose Checkmate Sans at about 88 pt, turn spell-check off, and type. It has been tried in GNOME Text Editor and LibreOffice on Linux. Each line of text is its own table.
 
 ## How the hard part works
 
-A font can hold small replacement rules, meant for things like joining `f` and `i` into one shape. A rule says "when you see these glyphs side by side, swap this one for that one". That's all a font can do. It has no variables, no loops and no memory.
-
-So the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,600 groups of rules.
+A font can hold small replacement rules, meant for things like joining `f` and `i` into one shape. A rule says "when you see these glyphs side by side, swap this one for that one". A font has nowhere to store anything between rules, so the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,600 groups of rules.
 
 To find checkmate, the font tries every reply the other side has. If each one leaves the king in check, the king falls.
 
-Everything you see is also a glyph. Each piece was photographed in Blender on each of the 64 squares, with its own shadow, and stored as a small colour picture. The rules choose which pictures to show, and the font's kerning table puts them in place.
+Everything you see is also a glyph. Each piece was rendered in Blender on each of the 64 squares, with its own shadow, and stored as a small colour picture. The rules choose which pictures to show, and the font's kerning table puts them in place.
 
 Movement is a flip book. The font has 23 optional features, `mv01` to `mv23`, and each one kerns the last piece a little further along its way. The page switches them on one after another. That and typing out the old games is all its script does; a text editor shows the same game, with the pieces simply arriving.
 
-One bug worth knowing about: some versions of HarfBuzz, the library Chrome uses to lay out text, mix up glyph 32,768 + *n* with glyph *n*. The first version had 49,000 glyphs and half the men disappeared. Giving both colours one shared rule book brought it under the line.
+Some versions of HarfBuzz, the library Chrome uses to lay out text, have a bug that mixes up glyph 32,768 + *n* with glyph *n*. The first version had 49,000 glyphs and half the men disappeared. Writing the rules once for "the side to move" instead of once per colour brought it down to 25,763.
 
 ### Checked against a real chess program
 
@@ -55,7 +53,7 @@ Several chess fonts came out this year, and [Movetype](https://github.com/abdula
 
 - **It knows the rules.** Movetype's README says "it is not a referee", and it will play an illegal move. This font refuses one, and finds mate.
 - **It reacts to every letter,** not only to finished moves, and the pieces travel.
-- **It's a photograph, not a diagram.** The others draw a flat board. Here the text becomes a whole table with a clock, a cup and a score sheet that fills up.
+- **The text becomes a whole table,** rendered to look like a photograph, with a clock, a cup and a score sheet that fills up. The others draw a flat diagram.
 
 ## What doesn't work yet
 
@@ -64,7 +62,7 @@ Several chess fonts came out this year, and [Movetype](https://github.com/abdula
 - Draws aren't recognised: stalemate just stops, and the font won't write ½–½.
 - The game always starts from the usual position.
 - After 24 moves the score sheet is swapped for a continuation page.
-- The font is SIZE MB, because the photographs are in it.
+- The font is 26 MB, because all the pictures are in it.
 
 ## Three ways to take it further
 
@@ -80,7 +78,7 @@ python src/build.py              # rules + pictures.zip -> web/CheckmateSans.ttf
 python src/build.py --plain && python test/play.py random 300 1
 ```
 
-`scene/` has the Blender scripts that build the table and photograph the pieces. They need the Poly Haven models below. You only need them to change the pictures.
+`scene/` has the Blender scripts that build the table and render the pieces. They need the Poly Haven models below. You only need them to change the pictures.
 
 ## Inspired by
 

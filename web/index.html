@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkmate Sans</title>
+<style>
+@font-face { font-family: "Checkmate Sans"; src: url(CheckmateSans.ttf) format("truetype"); font-display: block }
+@font-face { font-family: "Old Standard"; src: url(OldStandard-Regular.ttf) }
+@font-face { font-family: "Old Standard"; font-style: italic; src: url(OldStandard-Italic.ttf) }
+
+:root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 46px; --tall: calc(100dvh - var(--line)); --em: calc(var(--tall) * 255 / 1920) }
+* { box-sizing: border-box }
+body { margin: 0; height: 100dvh; overflow: hidden; background: var(--wall); color: var(--paper) }
+
+header { height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
+         font: 17px/1 "Old Standard", serif }
+header button, header a { all: unset; cursor: pointer; font-style: italic; padding: 8px 0; border-bottom: 1px solid transparent }
+header button:hover, header a:hover { color: #e6dcc8 }
+header :focus-visible { border-bottom-color: currentColor }
+
+/* The photograph is the text in this field. Nothing else is drawn here. */
+#moves { display: block; width: 100%; height: var(--tall); margin: 0; border: 0; border-radius: 0; background: none; outline: 0;
+         padding: 0 0 0 calc((100% - var(--tall) * 1080 / 1920) / 2);
+         font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01"; font-variation-settings: "MOVE" 1, "LIFT" 1;
+         color: #000; caret-color: transparent; cursor: default;
+         white-space: pre; overflow: hidden; resize: none }
+#moves::placeholder { color: #000; opacity: 1 }
+#moves::selection { background: none }
+
+@media (max-aspect-ratio: 5/8) {
+  :root { --tall: min(100dvh - var(--line), 100vw * 1920 / 1080) }
+  header { gap: 1.1em; font-size: 15px }
+  .wide { display: none }
+}
+</style>
+
+<header>
+  <span>Type the moves: e4 e5 Nf3</span>
+  <span class="wide">or play through</span>
+  <button data-game="opera">Paris 1858</button>
+  <button data-game="immortal">London 1851</button>
+  <button data-game="century" class="wide">New York 1956</button>
+  <a href="CheckmateSans.ttf" download class="wide">Download the font</a>
+</header>
+<textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
+
+<script>
+// The font does the chess. This script only eases the font's two axes and types the old games.
+const moves = document.getElementById("moves"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+const games = {
+  opera: "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#",
+  immortal: "e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#",
+  century: "Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#",
+}
+const whole = /(^|\s)([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=?[QRBN])?|O-O(-O)?)$/
+let before = "", motion, playing
+
+function ease() {
+  const now = moves.value, longer = now.length > before.length && now.startsWith(before)
+  before = now
+  motion?.cancel()
+  if (!longer || calm || /[\s+#!?]$/.test(now)) return
+  const axis = whole.test(now) ? "MOVE" : "LIFT"
+  const at = v => ({ fontVariationSettings: `"MOVE" ${axis === "MOVE" ? v : 1}, "LIFT" ${axis === "LIFT" ? v : 1}` })
+  motion = moves.animate([at(0), at(1)], axis === "MOVE" ? { duration: 520, easing: "cubic-bezier(.45,.05,.3,1)" } : { duration: 170, easing: "ease-out" })
+}
+moves.addEventListener("input", ease)
+moves.addEventListener("beforeinput", e => {
+  if (playing) { stop(); moves.value = before = "" }
+  if (e.inputType === "insertLineBreak") { e.preventDefault(); moves.setRangeText(" ", moves.selectionStart, moves.selectionEnd, "end") }  // a new line would be a new table
+})
+moves.addEventListener("blur", () => setTimeout(() => document.activeElement === document.body && moves.focus()))
+
+function stop() { clearTimeout(playing); playing = 0 }
+function play(name) {
+  stop(); moves.value = before = ""
+  const text = games[name]
+  let i = 0
+  const next = () => {
+    moves.value = text.slice(0, ++i); ease()
+    if (i === text.length) return playing = 0
+    const c = text[i - 1]
+    playing = setTimeout(next, c === " " ? 480 : text[i] === " " ? 620 : 150)
+  }
+  playing = setTimeout(next, 700)
+}
+for (const b of document.querySelectorAll("[data-game]")) b.onclick = () => { play(b.dataset.game); moves.focus() }
+
+if (/Firefox/.test(navigator.userAgent)) document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
+</script>

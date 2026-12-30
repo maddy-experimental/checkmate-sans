@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent.parent
 EM = 255                                  # one em is 255 picture pixels
 WIDTH, HEIGHT = 1080, 1920
 MAC = "--mac" in sys.argv
-NAME = "Checkmate Sans TextEdit" if MAC else "Checkmate Sans"
+NAME = "Checkmate Sans Mac" if MAC else "Checkmate Sans"
 
 
 def skeleton(R):
@@ -20,7 +20,7 @@ def skeleton(R):
     fb.setupGlyf({n: empty for n in R.order}, calcGlyphBounds=True)
     fb.setupHorizontalMetrics({n: (0, 0) for n in R.order})
     fb.setupHorizontalHeader(ascent=0, descent=-HEIGHT)
-    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "uniqueFontIdentifier": NAME + " 1.0", "fullName": NAME, "version": "Version 1.0", "psName": NAME.replace(" ", "") + "-Regular"})
+    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "uniqueFontIdentifier": NAME + " 1.1", "fullName": NAME, "version": "Version 1.1", "psName": NAME.replace(" ", "") + "-Regular"})
     fb.setupOS2(sTypoAscender=0, sTypoDescender=-HEIGHT, usWinAscent=0, usWinDescent=HEIGHT, sTypoLineGap=0)
     fb.setupPost(keepGlyphNames="--plain" in sys.argv)
     return fb
@@ -57,7 +57,7 @@ if __name__ == "__main__":
         out = ROOT / "test/plain.ttf"
     else:
         R, fb = pictured()
-        out = ROOT / ("web/CheckmateSansTextEdit.ttf" if MAC else "web/CheckmateSans.ttf")
+        out = ROOT / ("web/CheckmateSansMac.ttf" if MAC else "web/CheckmateSans.ttf")
     fb.save(out)
     if "--names" in sys.argv:           # glyph names for looking inside the pictured font
         (ROOT / "test/names.txt").write_text("\n".join(R.order))

@@ -31,7 +31,7 @@ Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
 **In a text editor**: install `web/CheckmateSans.ttf`, choose Checkmate Sans at about 88 pt, turn spell-check off, and type. It has been tried in GNOME Text Editor and LibreOffice on Linux. Each line of text is its own table.
 
-**In TextEdit on a Mac**: install `web/CheckmateSansTextEdit.ttf` instead and choose Checkmate Sans TextEdit at 88 pt, or 60 pt in a smaller window. In Edit > Spelling and Grammar, turn off Check Spelling While Typing and Correct Spelling Automatically. It is the same font with two differences: the pictures are stored in Apple's format (`sbix`), and the text is as wide as the board, because TextEdit cuts a line off at its width.
+**In TextEdit on a Mac**: install `web/CheckmateSansMac.ttf` instead and choose Checkmate Sans Mac at 88 pt, or 60 pt in a smaller window. In Edit > Spelling and Grammar, turn off Check Spelling While Typing and Correct Spelling Automatically. It is the same font with two differences: the pictures are stored in Apple's format (`sbix`), and the text is as wide as the board, because TextEdit cuts a line off at its width.
 
 ## How the hard part works
 
@@ -77,7 +77,7 @@ Several chess fonts came out this year, and [Movetype](https://github.com/abdula
 ```
 pip install -r requirements.txt
 python src/build.py              # rules + pictures.zip -> web/CheckmateSans.ttf, about 20 seconds
-python src/build.py --mac        # the same for TextEdit -> web/CheckmateSansTextEdit.ttf
+python src/build.py --mac        # the same for TextEdit -> web/CheckmateSansMac.ttf
 python src/build.py --plain && python test/play.py random 300 1
 ```
 

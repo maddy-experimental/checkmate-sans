@@ -141,13 +141,17 @@ def build(back_tiles, side_tiles, sheet_tiles):
             rules.append((to + between + [me, gaps], [squares], [], go))
     rules.append((to + [gaps], [squares], [], [(0, R.single({by_square[s]: f"J.P.{s}" for s in SQUARES}))]))
     rules += [(to + [x, {f"key.{f}"}, gaps], [squares], [], [(0, R.single({by_square[s]: f"J.x{f}.{s}" for s in SQUARES}))]) for f in FILES]
+    # e2e4: many people write pawn moves like this
+    rules += [(to + [ranks, {f"key.{f}"}, gaps], [squares], [],
+               [(0, R.single({by_square[s]: f"J.P.{s}" if s[0] == f else f"J.x{f}.{s}" for s in SQUARES}))]) for f in FILES]
     R.patterns(rules, flag=SKIP_MARK, **top)
     oh, dash = {"key.O", "key.0"}, {"key.-"}
     R.patterns([([oh, dash, oh, gaps], [{"job"}], [], [(0, R.single({"job": "J.OK"}))]),
                 ([oh, dash, oh, dash, oh, gaps], [{"job"}], [], [(0, R.single({"job": "J.OQ"}))])], flag=SKIP_MARK, **top)
 
     # half a move at the very end of the text: the player is reaching for a piece
-    unread = squares | all_ranks | {"job"}
+    R.single({u: "job.no" for u in squares}, **top)        # names a square, but isn't a move
+    unread = all_ranks | {"job"}
     rest = letters - marks - set(promo.values()) - {"key.~"}
     R.patterns([([], [unread], [{"idle"}, {"end"}, gaps | {"cell"}], [(0, R.single({u: "job.no" for u in unread}))])], **top)
     rules = []

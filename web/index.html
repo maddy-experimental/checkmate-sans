@@ -6,9 +6,8 @@
 <style>
 @font-face { font-family: "Checkmate Sans"; src: url(CheckmateSans.ttf) format("truetype"); font-display: block }
 @font-face { font-family: "Old Standard"; src: url(OldStandard-Regular.ttf) }
-@font-face { font-family: "Old Standard"; font-style: italic; src: url(OldStandard-Italic.ttf) }
 
-:root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 46px; --room: calc(100dvh - var(--line));
+:root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 48px; --room: calc(100dvh - var(--line));
         /* fill the width of a wide screen if that costs no more than a strip of table at the top */
         --tall: clamp(var(--room), 100vw * 1920 / 3416, var(--room) * 1.12); --em: calc(var(--tall) * 255 / 1920) }
 * { box-sizing: border-box }
@@ -16,9 +15,9 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: var(--wall); col
 
 header { position: relative; z-index: 1; background: var(--wall); height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
          font: 17px/1 "Old Standard", serif }
-header button, header a { all: unset; cursor: pointer; font-style: italic; padding: 8px 0; border-bottom: 1px solid transparent }
-header button:hover, header a:hover { color: #e6dcc8 }
-header :focus-visible { border-bottom-color: currentColor }
+header button, header a { all: unset; cursor: pointer; padding: 4px 0; border-bottom: 1px solid #b9ae9b40; transition: color .15s, border-color .15s }
+header button:hover, header a:hover { color: #efe6d4; border-color: currentColor }
+header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px }
 
 /* The photograph is the text in this field. Nothing else is drawn here. */
 #moves { display: block; width: 100%; height: var(--tall); margin: calc(var(--room) - var(--tall)) 0 0; border: 0; border-radius: 0; background: none; outline: 0;
@@ -32,7 +31,7 @@ header :focus-visible { border-bottom-color: currentColor }
               padding: 12vh max(8vw, calc(50% - 17em)) }
 #moves.bare::selection { background: #4a4238 }
 
-@media (min-aspect-ratio: 2/1) { #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
+@media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
 @media (max-width: 1150px) { .spare { display: none } }
 @media (max-width: 480px) { .small { display: none } }
 @media (max-aspect-ratio: 5/8) {
@@ -63,7 +62,7 @@ const games = {
   immortal: "e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#",
   century: "Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#",
 }
-const whole = /(^|\s)([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=?[QRBN])?|O-O(-O)?)$/
+const whole = /(^|\s)([KQRBNkqrn]?[a-h]?[1-8]?x?[a-h][1-8](=?[QRBN])?|[O0o]-[O0o](-[O0o])?)$/
 let before = "", motion, playing
 
 function ease() {
@@ -78,7 +77,10 @@ function flip(name, frames, duration) {       // the font holds every frame as a
     fontFeatureSettings: `"ss01", ${name === "mv" ? '"calt" 0, ' : ""}"${name}${String(i + 1).padStart(2, 0)}"` }))
   return moves.animate([...book, { fontFeatureSettings: '"ss01"', offset: 1 }], { duration })
 }
-moves.addEventListener("input", ease)
+moves.addEventListener("input", () => {
+  if (moves.value.includes("\n")) moves.value = moves.value.replace(/\s*\n\s*/g, " ")  
+  ease()
+})
 moves.addEventListener("beforeinput", e => {
   if (playing) { stop(); moves.value = before = "" }
   if (e.inputType === "insertLineBreak") { e.preventDefault(); moves.setRangeText(" ", moves.selectionStart, moves.selectionEnd, "end") }  // a new line would be a new table

@@ -16,8 +16,14 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: var(--wall); col
 header { position: relative; z-index: 1; background: var(--wall); height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
          font: 17px/1 "Old Standard", serif }
 header button, header a { all: unset; cursor: pointer; padding: 4px 0; border-bottom: 1px solid #b9ae9b40; transition: color .15s, border-color .15s }
-header button:hover, header a:hover { color: #efe6d4; border-color: currentColor }
+header button:disabled { opacity: .4; cursor: default }
+header button:enabled:hover, header a:hover { color: #efe6d4; border-color: currentColor }
 header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px }
+
+/* Until the font has arrived the browser would show the moves in some other one */
+#wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; padding: 0 24px }
+#wait[hidden] { display: none }
+#wait:not([hidden]) ~ #moves { visibility: hidden }
 
 /* The photograph is the text in this field. Nothing else is drawn here. */
 #moves { display: block; width: 100%; height: var(--tall); margin: calc(var(--room) - var(--tall)) 0 0; border: 0; border-radius: 0; background: none; outline: 0;
@@ -52,6 +58,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <button id="bare">Take the font off</button>
   <a href="CheckmateSans.ttf" download class="wide">Download the font</a>
 </header>
+<p id="wait" role="status">Setting the table<br>The font is 26 MB, so this can take a minute</p>
 <textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
 
 <script>
@@ -64,6 +71,14 @@ const games = {
 }
 const whole = /(^|\s)([KQRBNkqrn]?[a-h]?[1-8]?x?[a-h][1-8](=?[QRBN])?|[O0o]-[O0o](-[O0o])?)$/
 let before = "", motion, playing
+
+const wait = document.getElementById("wait"), buttons = document.querySelectorAll("header button")
+for (const b of buttons) b.disabled = true
+document.fonts.load('20px "Checkmate Sans"').then(() => {
+  wait.hidden = true
+  for (const b of buttons) b.disabled = false
+  moves.focus()
+}, () => wait.textContent = "The font didn't arrive. Reload the page to try again")
 
 function ease() {
   const now = moves.value, longer = now.length > before.length && now.startsWith(before)
@@ -110,5 +125,5 @@ document.getElementById("bare").onclick = e => {      // the same text field wit
   moves.focus()
 }
 
-if (/Firefox/.test(navigator.userAgent)) document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
+if (/Firefox/.test(navigator.userAgent)) wait.remove(), document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
 </script>

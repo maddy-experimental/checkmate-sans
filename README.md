@@ -31,6 +31,8 @@ Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
 **In a text editor**: install `web/CheckmateSans.ttf`, choose Checkmate Sans at about 88 pt, turn spell-check off, and type. It has been tried in GNOME Text Editor and LibreOffice on Linux. Each line of text is its own table.
 
+**In TextEdit on a Mac**: install `web/CheckmateSansTextEdit.ttf` instead and choose Checkmate Sans TextEdit at 88 pt, or 60 pt in a smaller window. In Edit > Spelling and Grammar, turn off Check Spelling While Typing and Correct Spelling Automatically. It is the same font with two differences: the pictures are stored in Apple's format (`sbix`), and the text is as wide as the board, because TextEdit cuts a line off at its width.
+
 ## How the hard part works
 
 A font can hold small replacement rules, meant for things like joining `f` and `i` into one shape. A rule says "when you see these glyphs side by side, swap this one for that one". A font has nowhere to store anything between rules, so the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,600 groups of rules.
@@ -75,6 +77,7 @@ Several chess fonts came out this year, and [Movetype](https://github.com/abdula
 ```
 pip install -r requirements.txt
 python src/build.py              # rules + pictures.zip -> web/CheckmateSans.ttf, about 20 seconds
+python src/build.py --mac        # the same for TextEdit -> web/CheckmateSansTextEdit.ttf
 python src/build.py --plain && python test/play.py random 300 1
 ```
 

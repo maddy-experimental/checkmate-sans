@@ -34,3 +34,18 @@ def add_pictures(font, pictures):
         t = newTable(tag)
         t = font[tag] = __import__("fontTools.ttLib.tables.DefaultTable", fromlist=["x"]).DefaultTable(tag)
         t.data = bytes(blob)
+
+
+def add_pictures_mac(font, pictures):
+    """The same pictures in sbix, the table Apple's text system reads. It wants a box in glyf too, or it gives a glyph no size."""
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib.tables.sbixGlyph import Glyph
+    from fontTools.ttLib.tables.sbixStrike import Strike
+    strike = Strike(ppem=PPEM, resolution=72)
+    for n, (png, w, h) in pictures.items():
+        pen = TTGlyphPen(None)          # two points: a box with nothing to draw in it
+        pen.moveTo((0, -h)); pen.lineTo((w, 0)); pen.closePath()
+        font["glyf"][n] = pen.glyph()
+        strike.glyphs[n] = Glyph(glyphName=n, graphicType="png ", imageData=png, originOffsetX=0, originOffsetY=0)
+    t = font["sbix"] = newTable("sbix")
+    t.version, t.flags, t.strikes = 1, 1, {PPEM: strike}

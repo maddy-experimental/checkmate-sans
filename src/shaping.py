@@ -56,7 +56,7 @@ def build(back_tiles, side_tiles, sheet_tiles):
     cell = [g(f"cell.{n}") for n in range(CELLS)]
     patch = [g(f"patch.{n}") for n in range(CELLS)]
     strike = [g(f"strike.{n}") for n in range(CELLS)]
-    g("newsheet"); g("result"); g("result.w"); g("result.b")
+    g("newsheet"); g("sides"); g("result"); g("result.w"); g("result.b")
     pen = {(c, n): g(f"pen.{c}.{n}") for n in range(CELLS) for c in WRITTEN}
     for t in back_tiles + side_tiles + sheet_tiles:
         g(t)
@@ -155,7 +155,7 @@ def build(back_tiles, side_tiles, sheet_tiles):
         rules.append(([rest] * n + [oh, gaps], [unread], [], [(0, R.single({u: lift["K"] for u in unread}))]))
     R.patterns(rules, flag=SKIP_MARK, **top)
     R.single({u: "job.no" for u in unread}, **top)
-    R.multiple({"start": ["start"] + back_tiles + [event(s, START.get(s, EMPTY)) for s in SQUARES] + ["home", "passing.none", turn[0]]}, **top)
+    R.multiple({"start": ["start", "sides"] + back_tiles + [event(s, START.get(s, EMPTY)) for s in SQUARES] + ["home", "passing.none", turn[0]]}, **top)
 
     # ==== the machine ===============================================================
     square_answers = {m: {} for m in [EMPTY] + MEN}
@@ -306,11 +306,13 @@ def build(back_tiles, side_tiles, sheet_tiles):
     R._add  # squares fill themselves in, each by looking at its own square
     sights = R.goto({f"{k}.{s}": n for s in SQUARES for n in [R.look([f"see.{s}", f"seeshade.{s}"], [([event(s, m)], become[m]) for m in become], BOTH)] for k in ("see", "seeshade")})
     R.top["GSUB"].append(sights)
+    settled = len(R.top["GSUB"])                    # these wait until the last piece has landed
     for c in "wb":
         fall = R.single({**{f"{c}K@{s}": f"fall.{c}.{s}.0" for s in SQUARES}, **{f"shade.{c}K@{s}": "nil" for s in SQUARES}})
         R.look([f"{c}K@{s}" for s in SQUARES] + [f"shade.{c}K@{s}" for s in SQUARES], [([f"mate.{c}"], fall)], BOTH, **top)
     walk()
     R.look(["result"], [([f"mate.{c}"], R.single({"result": f"result.{c}"})) for c in "wb"] + [(["pins"], R.single({"result": "nil"}))], BOTH, **top)
+    R.after_landing = R.top["GSUB"][settled:]
     for c in "wb":
         mine = [m for m in taken if m[0] == c]
         R.look([taken[m] for m in mine], [(["home"], R.single({taken[m]: aside[m, 0] for m in mine}))] +
@@ -325,6 +327,7 @@ def build(back_tiles, side_tiles, sheet_tiles):
         before |= {cell[n]: n + 1, patch[n]: n + 1} | {pen[c, n]: n + 1 for c in WRITTEN}
     R.class_rules([(set(writes), before, {}, None, {0: [([n + 1], [], [(0, R.single({k: pen[c, n] for k, c in writes.items()}))]) for n in range(CELLS)]})], **top)
     R.multiple({"newsheet": ["nil"] + sheet_tiles}, **top)
+    R.wide = [R.multiple({"sides": side_tiles})]
     R.keys = keys
     R.names = dict(aside=aside, cell=cell, patch=patch, strike=strike, pen=pen, came=came, went=went, castled=castled, lifted=lifted, turn=turn)
     return R

@@ -24,6 +24,28 @@ def skeleton(R):
     return fb
 
 
+def pictured():
+    import json, zipfile
+    from bitmaps import add_pictures
+    from placing import place
+    z = zipfile.ZipFile(ROOT / "pictures.zip")
+    index, squares = json.loads(z.read("index.json")), json.loads(z.read("squares.json"))
+    back, sides = [[n for n in index if n.startswith(k)] for k in ("back.", "side.")]
+    paper = [n for n in back if index[n][3] >= 1322 - 3]
+    R = build(back, sides, [f"sheet.{n}" for n in paper])
+    for n in paper:
+        index[f"sheet.{n}"] = index[n]
+    fb = skeleton(R)
+    fb.setupFvar([("MOVE", 0, 1, 1, "Move"), ("LIFT", 0, 1, 1, "Lift")], [])
+    store = place(R, index, squares)
+    R.moving = (0, set(R.after_landing))
+    R.compile_into(fb.font, varstore=store, extra={"GSUB": [("ss01", R.wide)]})
+    known = set(R.order)
+    add_pictures(fb.font, {n: (z.read(n.replace("sheet.", "") + ".png"), *index[n][:2]) for n in index if n in known})
+    print(len([n for n in known if ("@" in n or ".aside." in n) and not n.startswith("fall") and n not in index and "." not in n[:2]]), "pictures still missing")
+    return R, fb
+
+
 if __name__ == "__main__":
     t = time.time()
     if "--plain" in sys.argv:
@@ -31,5 +53,10 @@ if __name__ == "__main__":
         fb = skeleton(R)
         R.compile_into(fb.font)
         out = ROOT / "test/plain.ttf"
+    else:
+        R, fb = pictured()
+        out = ROOT / "web/CheckmateSans.ttf"
     fb.save(out)
-    print(f"{len(R.order)} glyphs, {len(R.gsub)} rules, {out.stat().st_size / 1e6:.1f} MB, {time.time() - t:.0f} s")
+    if "--names" in sys.argv:           # glyph names for looking inside the pictured font
+        (ROOT / "test/names.txt").write_text("\n".join(R.order))
+    print(f"{len(R.order)} glyphs, {len(R.gsub)} + {len(R.gpos)} rules, {out.stat().st_size / 1e6:.1f} MB, {time.time() - t:.0f} s")

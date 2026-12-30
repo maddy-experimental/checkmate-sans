@@ -17,7 +17,7 @@ KEYS |= {"n": "key.N", "k": "key.K", "q": "key.Q", "r": "key.R", "o": "key.O", "
 
 def build(back_tiles, side_tiles, sheet_tiles):
     """Returns the rules. *_tiles are glyph names of the pieces of photograph that are always there."""
-    R, M = Rules(), Machine()
+    R, books = Rules(), {c: Machine(c) for c in "wb"}
     g = R.glyph
     keys = dict(KEYS)
     for c in map(chr, range(33, 127)):
@@ -39,7 +39,7 @@ def build(back_tiles, side_tiles, sheet_tiles):
     turn = [g(f"turn.{n}") for n in range(TURNS)]
     passing = {f: g(f"passing.{f}") for f in FILES}
     for n in ("nil", "slot", "cap", "passing.none", "passing.slot", "home", "pins", "check", "help", "escape", "end", "tail", "tail3",
-              "cell", "mate.w", "mate.b"):
+              "cell", "mate.w", "mate.b", "book.w", "book.b", "cap.w", "cap.b"):
         g(n)
     for n in ("hit", "safe", "idle", "job", "file", "rank", "promo", "tail2", "tail2.check", "mate"):
         g(n, FREE)
@@ -72,17 +72,20 @@ def build(back_tiles, side_tiles, sheet_tiles):
         g(f"see.{s}", FREE); g(f"seeshade.{s}", FREE)
 
     # ---- the states, numbered so that all states looking at the same place sit together
-    places = {}
-    for n, (kind, place, *_) in M.states.items():
-        places.setdefault((kind, place), []).append(n)
+    places, settled_moves = {}, {}
+    for M in books.values():
+        for n, (kind, place, *_) in M.states.items():
+            places.setdefault((kind, place), {})[n] = True
+        settled_moves |= {n: f[1] for n, f in M.found.items()}
     for (kind, place), names in places.items():
         for n in names:
             g(n, LIG if kind == "J" else FREE)
-    for n in sorted(M.found, key=lambda n: M.found[n][2]):
+    for n in sorted(settled_moves, key=settled_moves.get):
         g(n, LIG)
-    for n in list(M.castles) + ["job.no", "job.yes"] + [f"job.yes.{f}" for f in FILES] + [f"job.castle.{k}" for k in castled]:
+    for n in list(books["w"].castles) + ["job.no", "job.yes"] + [f"job.yes.{f}" for f in FILES] + [f"job.castle.{k}" for k in castled]:
         g(n, LIG)
-    for n in M.expand:          # not FREE: in a double check the first find would block the second walker's view
+    expand = books["w"].expand | books["b"].expand
+    for n in expand:            # not FREE: in a double check the first find would block the second walker's view
         g(n, MARK)
     by_rank = {r: g(f"job.{r}", FREE) for r in RANKS}
     by_square = {s: g(f"job.{s}", FREE) for s in SQUARES}
@@ -157,104 +160,104 @@ def build(back_tiles, side_tiles, sheet_tiles):
     R.single({u: "job.no" for u in unread}, **top)
     R.multiple({"start": ["start", "sides"] + back_tiles + [event(s, START.get(s, EMPTY)) for s in SQUARES] + ["home", "passing.none", turn[0]]}, **top)
 
-    # ==== the machine ===============================================================
-    square_answers = {m: {} for m in [EMPTY] + MEN}
-    for n, (kind, place, then, other) in M.states.items():
-        if place in went:
-            for m in square_answers:
-                square_answers[m][n] = then.get(m, other)
-    see = {m: f"{m}@{{}}" for m in MEN}
-    for s in SQUARES:
-        for m in square_answers:
-            ok = m != EMPTY and (m[1] != "P" or s[1] not in "18")
-            square_answers[m][f"see.{s}"] = f"{m}@{s}" if ok else "nil"
-            square_answers[m][f"seeshade.{s}"] = f"shade.{m}@{s}" if ok else "nil"
-    become = {m: R.single(a) for m, a in square_answers.items()}
-
-    def answers(place, asking):
-        def then(key):
-            return R.single({n: M.states[n][2].get(key, M.states[n][3]) for n in asking})
-        if place in went:
-            return [([event(place, m)], become[m]) for m in become]
-        if place == "turn":
-            return [(turn[0::2], then("w")), (turn[1::2], then("b"))]
-        if place == "passing":
-            return [([passing[f]], then(f)) for f in FILES] + [(["passing.none"], then(None))]
-        if place.startswith("king."):
-            return [([event(s, place[-1] + "K")], then(s)) for s in SQUARES]
-        if place.startswith("pin."):
-            return [([pinned[place[4:]]], then("yes")), (["pins"], then(None))]
-        c, side = place[-2:]
-        r = "1" if c == "w" else "8"
-        moved = [event(s, m) for s in ("e" + r, ("h" if side == "K" else "a") + r) for m in [EMPTY] + MEN]
-        return [(["home"], then("yes")), (moved, then(None))]
-    ask = {"J": {}, "W": {}}
-    for (kind, place), asking in places.items():
-        n = R.look(asking, answers(place, asking), SKIP_BASE if kind == "J" else BOTH)
-        ask[kind].update({a: n for a in asking})
-    run = {}
-    for kind in "JW":
-        one = R.goto(ask[kind])
-        run[kind + "1"] = one
-        run[kind] = R.patterns([([], [set(ask[kind])], [], [(0, one)] * 8)])
-
-    F, found = M.found, set(M.found)
+    # ==== the machine: one rule book for White, one for Black =======================
     put = lambda s, m: R.single({"slot": event(s, m)})
+    want_any, files_any, ranks_any = set(want.values()), set(file_.values()) | {"file.any"}, set(rank_.values()) | {"rank.any"}
+    yes_jobs = {"job.yes"} | {f"job.yes.{f}" for f in FILES}
+    castle_jobs = {f"job.castle.{k}": k for k in castled}
+    events = {event(s, m) for s in SQUARES for m in [EMPTY] + MEN}
+    squares_seen = {m: {} for m in [EMPTY] + MEN}
+    for s in SQUARES:
+        for m in squares_seen:
+            ok = m != EMPTY and (m[1] != "P" or s[1] not in "18")
+            squares_seen[m][f"see.{s}"] = f"{m}@{s}" if ok else "nil"
+            squares_seen[m][f"seeshade.{s}"] = f"shade.{m}@{s}" if ok else "nil"
+    seen = {m: R.single(a) for m, a in squares_seen.items()}
 
-    def ahead(slot, distance, table, extra=None):
+    def ahead(slot, distance, table):
         """Fill a slot depending on the job glyph `distance` places further on. table: {job: rule}"""
         numbers = {n: i for i, n in enumerate(sorted(set(table.values())), 1)}
         return R.class_rules([(slot, None, {}, {j: numbers[n] for j, n in table.items()},
                                {0: [([], [0] * (distance - 1) + [i], [(0, n)]) for n, i in numbers.items()]})])
-    last = lambda n: F[n][1] == "P" and F[n][3][1] in "18"
-    leave = ahead({"slot"}, JOB - A, {n: put(F[n][2], EMPTY) for n in found})
-    arrive = ahead({"slot"}, JOB - B, {n: put(F[n][3], F[n][0] + F[n][1]) for n in found if not last(n)})
-    up = {n: i for i, n in enumerate(sorted(n for n in found if last(n)), 5)}
-    by_goal = {}
-    for n in up:
-        by_goal.setdefault((F[n][0], F[n][3]), []).append(n)
-    goals = {k: i for i, k in enumerate(by_goal, 5)}
-    crown = R.class_rules([({"slot"}, None, {}, {**{want[p]: i for i, p in enumerate("QRBN", 1)}, **{n: goals[k] for k, v in by_goal.items() for n in v}},
-                            {0: [([], [0, 0, 0, 0, i, 0, j], [(0, put(k[1], k[0] + p))]) for k, j in goals.items() for i, p in enumerate("QRBN", 1)]})])
-    en_passant = [n for n in found if F[n][4] == "e"]
-    pawn_gone = ahead({"slot"}, JOB - C, {n: put(F[n][3][0] + F[n][2][1], EMPTY) for n in en_passant})
-    pawn_kept = ahead({"nil"}, JOB - CAP, {n: R.single({"nil": taken[OTHER[F[n][0]] + "P"]}) for n in en_passant})
 
-    # what stood on the target square?
-    look_at = {s: R.look(["cap"], [([event(s, m)], R.single({"cap": taken.get(m, "nil")})) for m in become], BOTH) for s in SQUARES}
-    capture = {f"J.{c}.{p}.{s}": look_at[s] for c in "wb" for p in "KQRBN" for s in SQUARES}
-    capture |= {n: look_at[n.split(".")[3]] for n in M.states if n[0] == "X" and n.count(".") == 3}
-    note = ahead({"cap"}, JOB - CAP, capture)
-    no_note = R.single({"cap": "nil"})
+    def runner(M):
+        """{kind: (the states, a rule that takes one step)}"""
+        become = {m: {} for m in squares_seen}
+        for n, (kind, place, then, other) in M.states.items():
+            if place in went:
+                for m in become:
+                    become[m][n] = then.get(m, other)
+        become = {m: R.single(a) for m, a in become.items()}
 
-    def other_than(notes, part):
-        """Nbd2: a knight that isn't on the b file is not the one."""
-        n = len(notes)
-        inp = {f: part(F[f][2]) for f in found}
-        retry = R.single({f: F[f][5] for f in found})
-        only = set(notes.values()) | {"file.any" if "a" in notes else "rank.any"}
-        before = {glyph: i for i, glyph in enumerate(notes.values(), 1)}
-        return R.class_rules([(found, before, inp, None, {i: [([k + 1], [], [(0, retry)]) for k in range(n) if k != i] for i in range(n)})],
-                             flag=SKIP_BASE, only=only)
-    right_file, right_rank = other_than(file_, lambda s: FILES.index(s[0])), other_than(rank_, lambda s: RANKS.index(s[1]))
+        def answers(place, asking):
+            def then(key):
+                return R.single({n: M.states[n][2].get(key, M.states[n][3]) for n in asking})
+            if place in went:       # a pinned man counts as something else in the way
+                return [([event(place, m)], become[m]) for m in become] + [([pinned[place]], then(None))]
+            if place == "passing":
+                return [([passing[f]], then(f)) for f in FILES] + [(["passing.none"], then(None))]
+            if place.startswith("king."):
+                return [([event(s, place[-1] + "K")], then(s)) for s in SQUARES]
+            c, side = place[-2:]
+            r = "1" if c == "w" else "8"
+            moved = [event(s, m) for s in ("e" + r, ("h" if side == "K" else "a") + r) for m in [EMPTY] + MEN]
+            return [(["home"], then("yes")), (moved, then(None))]
+        ask, mine = {"J": {}, "W": {}}, {}
+        for n, (kind, place, *_) in M.states.items():
+            mine.setdefault((kind, place), []).append(n)
+        for (kind, place), asking in mine.items():
+            n = R.look(asking, answers(place, asking), SKIP_BASE if kind == "J" else BOTH)
+            ask[kind].update({a: n for a in asking})
+        return {k: (set(ask[k]), R.goto(ask[k])) for k in "JW"}
+    steps = {c: runner(M) for c, M in books.items()}
+    many = lambda states_and_step: R.patterns([([], [states_and_step[0]], [], [(0, states_and_step[1])] * 8)])
+    jobs = set().union(*(steps[c]["J"][0] for c in "wb"))
 
-    begin = {f: R.single({"idle": f"A.{F[f][0]}"}) for f in found} | {c: R.single({"idle": s}) for c, s in M.start.items()}
-    numbers = {n: i for i, n in enumerate(sorted(set(begin.values())), 1)}
-    send = R.class_rules([({"idle"}, {j: numbers[n] for j, n in begin.items()}, {}, None, {0: [([i], [], [(0, n)]) for n, i in numbers.items()]})])
-    waiting = found | set(M.castles)
-    no = R.single({**{f: F[f][5] for f in found}, **{c: "job.no" for c in M.castles}})
-    yes = R.single({**{f: F[f][6] for f in found}, **M.castles})
-    judge = R.class_rules([(waiting, None, {}, {"hit": 1, "safe": 2}, {0: [([], [1], [(0, no)]), ([], [2], [(0, yes)])]})])
-    events = {event(s, m) for s in SQUARES for m in become}
+    def one_move(c):
+        """Everything that happens to one typed move, by the rule book of the side whose turn it is."""
+        M, enemy, cap = books[c], OTHER[c], "cap." + c
+        F, found = M.found, set(M.found)
+        run_job, run_walk = many(steps[c]["J"]), many(steps[c]["W"])
+        last = lambda n: F[n][0] == "P" and F[n][2][1] in "18"
+        leave = ahead({"slot"}, JOB - A, {n: put(F[n][1], EMPTY) for n in found})
+        arrive = ahead({"slot"}, JOB - B, {n: put(F[n][2], c + F[n][0]) for n in found if not last(n)})
+        goals = {f + ("8" if c == "w" else "1"): i for i, f in enumerate(FILES, 5)}
+        crown = R.class_rules([({"slot"}, None, {}, {**{want[p]: i for i, p in enumerate("QRBN", 1)}, **{n: goals[F[n][2]] for n in found if last(n)}},
+                                {0: [([], [0, 0, 0, 0, i, 0, j], [(0, put(k, c + p))]) for k, j in goals.items() for i, p in enumerate("QRBN", 1)]})])
+        en_passant = [n for n in found if F[n][3] == "e"]
+        pawn_gone = ahead({"slot"}, JOB - C, {n: put(F[n][2][0] + F[n][1][1], EMPTY) for n in en_passant})
+        pawn_kept = ahead({"nil"}, JOB - CAP, {n: R.single({"nil": taken[enemy + "P"]}) for n in en_passant})
+
+        # what stood on the target square?
+        look_at = {s: R.look([cap], [([event(s, m)], R.single({cap: taken[m] if m[0] == enemy and m in taken else "nil"})) for m in squares_seen], BOTH) for s in SQUARES}
+        capture = {f"J.{p}.{s}": look_at[s] for p in list("KQRBN") + ["x" + f for f in FILES] for s in SQUARES}
+        note, no_note = ahead({cap}, JOB - CAP, capture), R.single({cap: "nil"})
+
+        def other_than(notes, part):
+            """Nbd2: a knight that isn't on the b file is not the one."""
+            n = len(notes)
+            retry = R.single({f: F[f][4] for f in found})
+            only = set(notes.values()) | {"file.any" if "a" in notes else "rank.any"}
+            before = {glyph: i for i, glyph in enumerate(notes.values(), 1)}
+            return R.class_rules([(found, before, {f: part(F[f][1]) for f in found}, None,
+                                   {i: [([k + 1], [], [(0, retry)]) for k in range(n) if k != i] for i in range(n)})], flag=SKIP_BASE, only=only)
+        right_file, right_rank = other_than(file_, lambda s: FILES.index(s[0])), other_than(rank_, lambda s: RANKS.index(s[1]))
+
+        # try it, then see whether the king is attacked. If he is, take it back and look for another piece.
+        king_safe = R.single({"idle": "A"})
+        begin = {f: king_safe for f in found} | {j: R.single({"idle": w}) for j, w in M.start.items()}
+        numbers = {n: i for i, n in enumerate(sorted(set(begin.values())), 1)}
+        send = R.class_rules([({"idle"}, {j: numbers[n] for j, n in begin.items()}, {}, None, {0: [([i], [], [(0, n)]) for n, i in numbers.items()]})])
+        no = R.single({**{f: F[f][4] for f in found}, **{k: "job.no" for k in M.castles}})
+        yes = R.single({**{f: F[f][5] for f in found}, **M.castles})
+        judge = R.class_rules([(found | set(M.castles), None, {}, {"hit": 1, "safe": 2}, {0: [([], [1], [(0, no)]), ([], [2], [(0, yes)])]})])
+        attempt = [(JOB, run_job)] * 4 + [(JOB, right_file), (JOB, right_rank), (A, leave), (B, arrive), (B, crown), (C, pawn_gone), (CAP, pawn_kept),
+                   (WALK, send)] + [(WALK, run_walk)] * 5 + [(A, undo[0]), (B, undo[1]), (C, undo[2]), (JOB, judge), (WALK, rest_walk)]
+        return cap, [(CAP, note), (CAP, no_note)] + attempt * 9 + finish
     wipe = R.single({e: "slot" for e in events})
     undo = [R.class_rules([(events, None, {}, {"hit": 1}, {0: [([], [0] * (WALK - i - 1) + [1], [(0, wipe)])]})]) for i in (A, B, C)]
     rest_walk = R.single({"hit": "idle", "safe": "idle"})
-    attempt = [(JOB, run["J"])] * 4 + [(JOB, right_file), (JOB, right_rank), (A, leave), (B, arrive), (B, crown), (C, pawn_gone), (CAP, pawn_kept),
-               (WALK, send)] + [(WALK, run["W"])] * 5 + [(A, undo[0]), (B, undo[1]), (C, undo[2]), (JOB, judge), (WALK, rest_walk)]
-    attempt = R.patterns([([], [set(ask["J"]) | waiting, {"idle"}], [], [(0, run["J1"])])]) and attempt
 
-    yes_jobs = {"job.yes"} | {f"job.yes.{f}" for f in FILES}
-    castle_jobs = {f"job.castle.{k}": k for k in castled}
     rook = lambda k, i: (("h", "f") if k[1] == "K" else ("a", "d"))[i] + ("1" if k[0] == "w" else "8")
     king = lambda k: ("g" if k[1] == "K" else "c") + ("1" if k[0] == "w" else "8")
     home = lambda k: "e" + ("1" if k[0] == "w" else "8")
@@ -262,14 +265,11 @@ def build(back_tiles, side_tiles, sheet_tiles):
               (B, ahead({"slot"}, JOB - B, {j: put(king(k), k[0] + "K") for j, k in castle_jobs.items()})),
               (C, ahead({"slot"}, JOB - C, {j: put(rook(k, 0), EMPTY) for j, k in castle_jobs.items()})),
               (D, ahead({"slot"}, JOB - D, {j: put(rook(k, 1), k[0] + "R") for j, k in castle_jobs.items()})),
-              (PROMO, ahead(set(want.values()), JOB - PROMO, {j: R.single({w: castled[k] for w in want.values()}) for j, k in castle_jobs.items()})),
+              (PROMO, ahead(want_any, JOB - PROMO, {j: R.single({w: castled[k] for w in want_any}) for j, k in castle_jobs.items()})),
               (PASS, ahead({"passing.slot"}, JOB - PASS, {**{j: R.single({"passing.slot": "passing.none"}) for j in list(castle_jobs) + ["job.yes"]},
                                                           **{f"job.yes.{f}": R.single({"passing.slot": passing[f]}) for f in FILES}}))]
     # remember where the piece came from and went, so it can be seen travelling
-    files_any, ranks_any = set(file_.values()) | {"file.any"}, set(rank_.values()) | {"rank.any"}
-    finish.append((FILE, R.class_rules([(files_any, {event(s, EMPTY): i for i, s in enumerate(SQUARES, 1)}, {}, None,
-                  {0: [([0, k, 0, i], [], [(0, R.single({f: came[s] for f in files_any}))]) for i, s in enumerate(SQUARES, 1) for k in (0,)]})])))
-    finish[-1] = (FILE, R.patterns([([{"slot"} | events, {"slot"} | events, events, {event(s, EMPTY)}], [files_any], [], [(0, R.single({f: came[s] for f in files_any}))]) for s in SQUARES]))
+    finish.append((FILE, R.patterns([([{"slot"} | events, {"slot"} | events, events, {event(s, EMPTY)}], [files_any], [], [(0, R.single({f: came[s] for f in files_any}))]) for s in SQUARES])))
     finish.append((RANK, R.patterns([([set(came.values()), {"slot"} | events, {"slot"} | events, {event(s, m) for m in MEN}], [ranks_any], [],
                                       [(0, R.single({r: went[s] for r in ranks_any}))]) for s in SQUARES])))
     count = R.look(["end"], [([turn[n]], R.single({"end": turn[n + 1] if n + 1 < TURNS else turn[TURNS - CELLS]})) for n in range(TURNS)], BOTH)
@@ -282,16 +282,22 @@ def build(back_tiles, side_tiles, sheet_tiles):
                                     ([], [{"end"}], [], [(0, wrong)])])))
     nothing_taken = R.single({t: "nil" for t in taken.values()})
     finish.append((CAP, R.class_rules([(taken.values(), None, {}, {"job.no": 1}, {0: [([], [0] * (JOB - CAP - 1) + [1], [(0, nothing_taken)])]})])))
-    finish += [(JOB, R.single({j: "nil" for j in set(ask["J"]) | waiting | ok_jobs | {"job.no"}}))]
-    first_jobs = {n for n in M.states if n[:2] == "J." and M.states[n][1] == "turn"} | {"job.no"} | reach
-    R.patterns([([], [{"cap"}, {"slot"}, {"slot"}, {"slot"}, {"slot"}, files_any, ranks_any, set(want.values()), {"passing.slot"}, first_jobs, {"idle"}, {"end"}], [],
-                 [(JOB, run["J1"]), (CAP, note), (CAP, no_note)] + attempt * 9 + finish)], **top)
+    finish += [(JOB, R.single({j: "nil" for j in jobs | set(settled_moves) | set(books["w"].castles) | ok_jobs | {"job.no"}}))]
+    first_jobs = {n for n in jobs if n[:2] == "J."} | {"job.no"} | reach
+    whose = R.look(["cap"], [(turn[i::2], R.single({"cap": f"cap.{c}"})) for i, c in enumerate("wb")], BOTH)
+    rest = [{"slot"}, {"slot"}, {"slot"}, {"slot"}, files_any, ranks_any, want_any, {"passing.slot"}, first_jobs, {"idle"}, {"end"}]
+    moves = [R.patterns([([], [{cap}] + rest, [], todo)]) for cap, todo in map(one_move, "wb")]
+    R.patterns([([], [{"cap"}] + rest, [], [(0, whose)] + [(0, m) for m in moves])], **top)
 
     # ==== looking at the position that is left =======================================
-    walk = lambda: R.patterns([([], [set(ask["W"])], [], [(0, run["W"])] * 8)], **top)
-    R.multiple({"tail": ["pins"] + [f"pin.{i}" for i in range(8)] + [f"chk.{i}" for i in range(16)] + ["tail2", "tail3"]}, **top)
+    result = R.single({"hit": "nil", "safe": "escape"})          # what a walker's news means for a king looking for a way out
+    tails = [([f"book.{c}"], R.patterns([([], [steps[c]["W"][0]], [], [(0, many(steps[c]["W"]))] * 8 + [(0, result)])])) for c in "wb"]
+    walkers = steps["w"]["W"][0] | steps["b"]["W"][0]
+    walk = lambda: R.look(walkers, tails, BOTH, **top)
+    R.look(["tail"], [(turn[i::2], R.multiple({"tail": [f"book.{c}", "pins"] + [f"pin.{i}" for i in range(8)] + [f"chk.{i}" for i in range(16)] + ["tail2", "tail3"]}))
+                      for i, c in enumerate("wb")], BOTH, **top)
     walk()
-    R.multiple(M.expand, **top)
+    R.multiple(expand, **top)
     walk()
     R.look(["tail2"], [(["check"], R.single({"tail2": "tail2.check"})), (["pins"], R.single({"tail2": "nil"}))], BOTH, **top)
     R.multiple({"tail2.check": [f"out.{i}" for i in range(8)] + ["mate"]}, **top)
@@ -303,12 +309,12 @@ def build(back_tiles, side_tiles, sheet_tiles):
 
     # ==== setting out the picture ====================================================
     R.multiple({"tail3": [f"seeshade.{s}" for s in DRAWN_FROM_BACK] + [f"see.{s}" for s in DRAWN_FROM_BACK] + ["result"]}, **top)
-    R._add  # squares fill themselves in, each by looking at its own square
-    sights = R.goto({f"{k}.{s}": n for s in SQUARES for n in [R.look([f"see.{s}", f"seeshade.{s}"], [([event(s, m)], become[m]) for m in become], BOTH)] for k in ("see", "seeshade")})
+    # squares fill themselves in, each by looking at its own square
+    sights = R.goto({f"{k}.{s}": n for s in SQUARES for n in [R.look([f"see.{s}", f"seeshade.{s}"], [([event(s, m)], seen[m]) for m in seen], BOTH)] for k in ("see", "seeshade")})
     R.top["GSUB"].append(sights)
     settled = len(R.top["GSUB"])                    # these wait until the last piece has landed
     for c in "wb":
-        fall = R.single({**{f"{c}K@{s}": f"fall.{c}.{s}.0" for s in SQUARES}, **{f"shade.{c}K@{s}": "nil" for s in SQUARES}})
+        fall = R.single({**{f"{c}K@{s}": f"fall.{s}.0" for s in SQUARES}, **{f"shade.{c}K@{s}": "nil" for s in SQUARES}})
         R.look([f"{c}K@{s}" for s in SQUARES] + [f"shade.{c}K@{s}" for s in SQUARES], [([f"mate.{c}"], fall)], BOTH, **top)
     walk()
     R.look(["result"], [([f"mate.{c}"], R.single({"result": f"result.{c}"})) for c in "wb"] + [(["pins"], R.single({"result": "nil"}))], BOTH, **top)

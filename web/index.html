@@ -55,6 +55,20 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   header { gap: 1.1em; font-size: min(15px, 3.7vw) }
   .wide { display: none }
 }
+/* Phones and tablets: nothing is left out, the bar takes more rows instead */
+@media (max-width: 600px), (pointer: coarse) and (max-width: 1270px) {
+  :root { --line: 80px }
+  header { flex-wrap: wrap; align-content: center; gap: 0 1.3em; padding: 0 .8em; line-height: 34px }
+  header .small, header .wide:not(span.spare) { display: block }
+  header button, header a { position: relative; padding: 0 0 2px; line-height: 1 }
+  header button { margin: 8px 0 }
+  header :is(button, a)::after { content: ""; position: absolute; inset: -8px -.5em }      /* room for a thumb */
+}
+@media (max-width: 600px) {
+  :root { --line: 144px }
+  header { font-size: min(17px, 3.9vw) }
+  header > span { flex-basis: 100%; text-align: center }
+}
 </style>
 
 <header>

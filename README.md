@@ -19,7 +19,7 @@ A font that plays out chess games using no code, only the font file. Type the mo
 
 ## Run it
 
-**In a browser** (Chrome or Edge):
+**In a browser** (Chrome, Edge or Safari):
 
 ```
 git clone https://github.com/maddy-experimental/checkmate-sans

@@ -4,7 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Checkmate Sans</title>
 <style>
-@font-face { font-family: "Checkmate Sans"; src: url(CheckmateSans.ttf) format("truetype"); font-display: block }
+/* Safari, and every browser on an iPhone, can only draw the pictures in the Mac font. Browsers that don't know tech() keep the first src. */
+@font-face { font-family: "Checkmate Sans"; font-display: block; src: url(CheckmateSans.ttf) format("truetype");
+             src: url(CheckmateSans.ttf) format("truetype") tech(color-CBDT), url(CheckmateSansMac.ttf) format("truetype") tech(color-sbix) }
 @font-face { font-family: "Old Standard"; src: url(OldStandard-Regular.ttf) }
 
 :root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 48px; --room: calc(100dvh - var(--line));
@@ -34,6 +36,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
          font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01";
          color: #000; caret-color: transparent; cursor: default;
          white-space: pre; overflow: hidden; resize: none }
+/* a move number with no move sets the table, in both fonts */
 #moves::placeholder { color: #000; opacity: 1 }
 #moves::selection { background: none }
 #moves.bare { font: 34px/1.5 "Old Standard", serif; color: var(--paper); caret-color: currentColor; cursor: text; white-space: pre-wrap;
@@ -77,7 +80,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <span class="wide get">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
 </header>
 <p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
-<textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
+<textarea id="moves" autofocus placeholder="1." spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
 <aside id="card">
   <img src="card.webp" alt="What is this? This is a font. The board, the pieces, the handwriting and the rules of chess are all inside one font file. All you see, apart from this card, is a line of text. Type a move, like e4. The font plays it, or crosses it out if it isn't allowed.">
   <a href="https://github.com/maddy-experimental/checkmate-sans#how-the-hard-part-works" target="_blank" rel="noopener" aria-label="How it works"></a>

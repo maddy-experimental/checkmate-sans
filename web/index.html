@@ -43,11 +43,13 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 @media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
 @media (max-width: 1270px) { .spare { display: none } }
 @media (max-width: 980px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
-@media (max-width: 480px) { .small { display: none } }
+@media (max-width: 810px) { .get { display: none } }
+@media (max-width: 600px) { .wide, .small { display: none } }
+@media (max-width: 480px) { header { font-size: min(15px, 3.7vw) } }
 @media (max-aspect-ratio: 5/8) {
   :root { --tall: min(var(--room), 100vw * 1920 / 1080) }
   #moves { margin: 0 }
-  header { gap: 1.1em; font-size: 15px }
+  header { gap: 1.1em; font-size: min(15px, 3.7vw) }
   .wide { display: none }
 }
 </style>
@@ -60,7 +62,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <button data-game="century" class="wide spare">New York 1956</button>
   <button id="again" class="wide">Clear the table</button>
   <button id="bare">Take the font off</button>
-  <span class="wide">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
+  <span class="wide get">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
 </header>
 <p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
 <textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>

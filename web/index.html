@@ -23,6 +23,9 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 /* Until the font has arrived the browser would show the moves in some other one */
 #wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; padding: 0 24px }
 #wait[hidden] { display: none }
+#dots { display: inline-block; animation: dots 1.6s steps(4, jump-none) infinite }      /* none, one, two, three */
+@keyframes dots { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+@media (prefers-reduced-motion: reduce) { #dots { animation: none } }
 #wait:not([hidden]) ~ #moves { visibility: hidden }
 
 /* The photograph is the text in this field. Nothing else is drawn here. */
@@ -38,7 +41,8 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 #moves.bare::selection { background: #4a4238 }
 
 @media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
-@media (max-width: 1150px) { .spare { display: none } }
+@media (max-width: 1270px) { .spare { display: none } }
+@media (max-width: 980px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
 @media (max-width: 480px) { .small { display: none } }
 @media (max-aspect-ratio: 5/8) {
   :root { --tall: min(var(--room), 100vw * 1920 / 1080) }
@@ -56,9 +60,9 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <button data-game="century" class="wide spare">New York 1956</button>
   <button id="again" class="wide">Clear the table</button>
   <button id="bare">Take the font off</button>
-  <a href="CheckmateSans.ttf" download class="wide">Download the font</a>
+  <span class="wide">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
 </header>
-<p id="wait" role="status">Setting the table<br>The font is 26 MB, so this can take a minute</p>
+<p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
 <textarea id="moves" autofocus placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
 
 <script>

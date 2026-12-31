@@ -2,8 +2,11 @@
 
 A font that plays out chess games using no code, only the font file. Type the moves in your text editor and the letters turn into the board.
 
-[![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)](recordings/demo/full-run-start-to-finish.mp4)
-**[♟ Play it in your browser](https://madelinez820.github.io/checkmate-sans/)** · **[▶ Watch the demo](recordings/demo/full-run-start-to-finish.mp4)** (1:24)
+![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)
+
+**[♟ Play it in your browser](https://madelinez820.github.io/checkmate-sans/)** · [Download the full demo](recordings/demo/full-run-start-to-finish.mp4) (1:24)
+
+<p align="center"><img src="pictures/demo.webp" width="340" alt="Typing a short game until checkmate, then taking the font off to show it is only text"></p>
 
 `CheckmateSans.ttf` is an ordinary font file. The board, the pieces, the handwriting and the rules of chess are all inside it. The picture above is one line of text: `e4 e5 Nf3 d6 d4 Bg4 …`
 

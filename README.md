@@ -3,7 +3,7 @@
 A font that plays out chess games using no code, only the font file. Type the moves in your text editor and the letters turn into the board.
 
 [![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)](recordings/demo/full-run-start-to-finish.mp4)
-**[♟ Play it in your browser](https://madeline-m-zhang.github.io/checkmate-sans/)** · **[▶ Watch the demo](recordings/demo/full-run-start-to-finish.mp4)** (1:24)
+**[♟ Play it in your browser](https://madelinez820.github.io/checkmate-sans/)** · **[▶ Watch the demo](recordings/demo/full-run-start-to-finish.mp4)** (1:24)
 
 `CheckmateSans.ttf` is an ordinary font file. The board, the pieces, the handwriting and the rules of chess are all inside it. The picture above is one line of text: `e4 e5 Nf3 d6 d4 Bg4 …`
 
@@ -19,12 +19,12 @@ A font that plays out chess games using no code, only the font file. Type the mo
 
 ## Run it
 
-**In a browser** (Chrome, Edge or Safari): open [the page](https://madeline-m-zhang.github.io/checkmate-sans/) and type `e4 e5 Nf3`, or press one of the old games. The font is about 26 MB, so it can take a moment to load.
+**In a browser** (Chrome, Edge or Safari): open [the page](https://madelinez820.github.io/checkmate-sans/) and type `e4 e5 Nf3`, or press one of the old games. The font is about 26 MB, so it can take a moment to load.
 
 To run the page on your own computer:
 
 ```
-git clone https://github.com/madeline-m-zhang/checkmate-sans
+git clone https://github.com/madelinez820/checkmate-sans
 cd checkmate-sans/web
 python3 -m http.server 8000
 ```

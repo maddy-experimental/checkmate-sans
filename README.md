@@ -1,6 +1,6 @@
 # Checkmate Sans
 
-A font that plays out chess games using no code, only the font file. Type the moves in any text editor and the letters turn into the board.
+A font that plays out chess games using no code, only the font file. Type the moves in your text editor and the letters turn into the board.
 
 [![A chess table photographed from White's side: the finished game from Paris 1858 on the board, its moves in ink on the score sheet](screenshot.png)](recordings/demo/full-run-start-to-finish.mp4)
 **[▶ Watch the demo](recordings/demo/full-run-start-to-finish.mp4)** (1:24)
@@ -51,28 +51,6 @@ Some versions of HarfBuzz, the library Chrome uses to lay out text, have a bug t
 
 `test/play.py` feeds games to the font and compares the result with python-chess, in two versions of HarfBuzz: real games from Lichess, random games, games that end in mate, and illegal moves. 11,300 games and positions in the last round, all correct (real games 6,000, random 2,000, mates 300, illegal moves 3,000).
 
-## What's different from the other chess fonts
-
-Several chess fonts came out this year, and [Movetype](https://github.com/abdulashahbaz/movetype) had the same starting idea a few days earlier: type the moves, see the board. This one was changed so it isn't a second copy:
-
-- **It knows the rules.** Movetype's README says "it is not a referee", and it will play an illegal move. This font refuses one, and finds mate.
-- **It reacts to every letter,** not only to finished moves, and the pieces travel.
-- **The text becomes a whole table,** rendered to look like a photograph, with a clock, a cup and a score sheet that fills up. The others draw a flat diagram.
-
-## What doesn't work yet
-
-- Firefox doesn't show colour pictures in web fonts, so it shows nothing there. Safari and Windows haven't been tried.
-- Text editors with spell-check on cut the line in pieces, and the board breaks. Turn it off.
-- Draws aren't recognised: stalemate just stops, and the font won't write ½–½.
-- The game always starts from the usual position.
-- After 24 moves the score sheet is swapped for a continuation page.
-- The font is 26 MB, because all the pictures are in it.
-
-## Three ways to take it further
-
-1. A name on the sheet: type `Morphy - Duke` before the moves and have the font write it on the White and Black lines.
-2. The clock. The hands could move on with every move, since the font already counts them.
-3. Other tables: a park bench, a café at night. The rules stay the same, only the pictures change.
 
 ## Build it yourself
 

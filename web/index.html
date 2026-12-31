@@ -23,7 +23,8 @@ header button:enabled:hover, header a:hover { color: #efe6d4; border-color: curr
 header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px }
 
 /* Until the font has arrived the browser would show the moves in some other one */
-#wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; padding: 0 24px }
+#wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; text-wrap: balance; padding: 0 24px; margin: 0 }
+#wait small { font-size: 17px; color: var(--dim); margin-top: 1.6em }
 #wait[hidden] { display: none }
 #dots { display: inline-block; animation: dots 1.6s steps(4, jump-none) infinite }      /* none, one, two, three */
 @keyframes dots { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
@@ -81,7 +82,9 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <button id="bare">Take the font off</button>
   <span class="wide get">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
 </header>
-<p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
+<p id="wait" role="status"><span>Everything you're about to see is a font</span>
+  <span>(the board, the pieces and the rules are all encoded in 1 font file)</span>
+  <small>Setting the table. This can take a minute<span id="dots">...</span></small></p>
 <textarea id="moves" autofocus placeholder="1." spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
 
 <script>

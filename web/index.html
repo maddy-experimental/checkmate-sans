@@ -44,8 +44,8 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 #moves.bare::selection { background: #4a4238 }
 
 @media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
-@media (max-width: 1310px) { .spare { display: none } }
-@media (max-width: 1020px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
+@media (max-width: 1270px) { .spare { display: none } }
+@media (max-width: 980px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
 @media (max-width: 810px) { .get { display: none } }
 @media (max-width: 600px) { .wide, .small { display: none } }
 @media (max-width: 480px) { header { font-size: min(15px, 3.7vw) } }
@@ -58,7 +58,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 </style>
 
 <header>
-  <span><a href="https://github.com/madeline-m-zhang/checkmate-sans#more-details" target="_blank" rel="noopener" title="How it works">This is a font</a>. Type <span class="wide small">a move, like </span>e4</span>
+  <span>Type the moves: e4 e5 Nf3</span>
   <span class="wide spare">or play through</span>
   <button data-game="opera">Paris 1858</button>
   <button data-game="immortal" class="small">London 1851</button>

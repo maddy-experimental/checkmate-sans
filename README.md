@@ -63,12 +63,6 @@ python src/build.py --plain && python test/play.py random 300 1
 
 `scene/` has the Blender scripts that build the table and render the pieces. They need the Poly Haven models below. You only need them to change the pictures.
 
-## Inspired by
-
-- [Shellvetica](https://news.ycombinator.com/item?id=51025885), a font that is a terminal, and the wave of fonts that are secretly programs
-- [Movetype](https://github.com/abdulashahbaz/movetype), [Chess Mono](https://github.com/aarohmankad/chess-mono), [FENwright](https://github.com/philatype/fenwright) and [Chess.ttf](https://github.com/Omer-Kilinc/chess-ttf)
-- Press photos of Botvinnik and Tal, Moscow 1960, and the paper score sheets of the time
-
 ## Sources
 
 | What | From | Licence |

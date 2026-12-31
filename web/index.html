@@ -11,20 +11,20 @@
 
 :root { --wall: #15120f; --paper: #b9ae9b; --dim: #8b8172; --line: 48px; --room: calc(100dvh - var(--line));
         /* fill the width of a wide screen if that costs no more than a strip of table at the top */
-        --tall: clamp(var(--room), 100vw * 1920 / 3416, var(--room) * 1.12); --em: calc(var(--tall) * 255 / 1920) }
+        --tall: clamp(var(--room), 100vw * 1920 / 3416, var(--room) * 1.12); --em: calc(var(--tall) * 255 / 1920);
+        --slip: calc(var(--room) - var(--tall)) }
 * { box-sizing: border-box }
 body { margin: 0; height: 100dvh; overflow: hidden; background: var(--wall); color: var(--paper) }
 
 header { position: relative; z-index: 1; background: var(--wall); height: var(--line); display: flex; align-items: center; justify-content: center; gap: 1.6em; white-space: nowrap;
          font: 17px/1 "Old Standard", serif }
-header button, header a { all: unset; cursor: pointer; padding: 4px 0; border-bottom: 1px solid #b9ae9b40; transition: color .15s, border-color .15s }
+header button, header a { all: unset; cursor: pointer; padding: 4px 0; border-bottom: 1px solid #b9ae9b40; transition: color .15s, border-color .15s, opacity .6s }
 header button:disabled { opacity: .4; cursor: default }
 header button:enabled:hover, header a:hover { color: #efe6d4; border-color: currentColor }
 header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px }
 
 /* Until the font has arrived the browser would show the moves in some other one */
-#wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; text-wrap: balance; padding: 0 24px; margin: 0 }
-#wait small { font-size: 17px; color: var(--dim); margin-top: 1.6em }
+#wait { position: fixed; inset: var(--line) 0 0; display: grid; place-content: center; font: 22px/1.4 "Old Standard", serif; text-align: center; padding: 0 24px }
 #wait[hidden] { display: none }
 #dots { display: inline-block; animation: dots 1.6s steps(4, jump-none) infinite }      /* none, one, two, three */
 @keyframes dots { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
@@ -32,7 +32,7 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 #wait:not([hidden]) ~ #moves { visibility: hidden }
 
 /* The photograph is the text in this field. Nothing else is drawn here. */
-#moves { display: block; width: 100%; height: var(--tall); margin: calc(var(--room) - var(--tall)) 0 0; border: 0; border-radius: 0; background: none; outline: 0;
+#moves { display: block; width: 100%; height: var(--tall); margin: var(--slip) 0 0; border: 0; border-radius: 0; background: none; outline: 0;
          padding: 0 0 0 calc((100% - var(--tall) * 1080 / 1920) / 2);
          font: var(--em)/normal "Checkmate Sans"; font-feature-settings: "ss01";
          color: #000; caret-color: transparent; cursor: default;
@@ -44,15 +44,23 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
               padding: 12vh max(8vw, calc(50% - 17em)) }
 #moves.bare::selection { background: #4a4238 }
 
-@media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
+/* The same table after dark, with a card on the board (scene/evening.py). It lies over the real one until the first click. */
+#card { all: unset; position: fixed; inset: var(--line) 0 0; overflow: hidden; cursor: pointer; background: var(--wall); transition: opacity .6s }
+#card img { position: absolute; height: var(--tall); left: calc(50% - var(--tall) * 1708 / 1920); top: var(--slip) }
+#card:focus-visible { outline: 1px solid var(--paper); outline-offset: -6px }
+#card.lifted { opacity: 0; pointer-events: none }
+header > span { transition: opacity .6s }
+body:has(#wait[hidden] ~ #moves:not(.bare) ~ #card:not(.lifted, [hidden])) header > * { opacity: .4 }
+#card[hidden], #wait:not([hidden]) ~ #card, #moves.bare ~ #card { display: none }
+
+@media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare), #card img { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
 @media (max-width: 1270px) { .spare { display: none } }
 @media (max-width: 980px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
 @media (max-width: 810px) { .get { display: none } }
 @media (max-width: 600px) { .wide, .small { display: none } }
 @media (max-width: 480px) { header { font-size: min(15px, 3.7vw) } }
 @media (max-aspect-ratio: 5/8) {
-  :root { --tall: min(var(--room), 100vw * 1920 / 1080) }
-  #moves { margin: 0 }
+  :root { --tall: min(var(--room), 100vw * 1920 / 1080); --slip: 0px }
   header { gap: 1.1em; font-size: min(15px, 3.7vw) }
   .wide { display: none }
 }
@@ -82,10 +90,9 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   <button id="bare">Take the font off</button>
   <span class="wide get">Download for <a href="CheckmateSansMac.ttf" download>Mac</a> or <a href="CheckmateSans.ttf" download>Linux</a></span>
 </header>
-<p id="wait" role="status"><span>Everything you're about to see is a font</span>
-  <span>(the board, the pieces and the rules are all encoded in 1 font file)</span>
-  <small>Setting the table. This can take a minute<span id="dots">...</span></small></p>
+<p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
 <textarea id="moves" autofocus placeholder="1." spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
+<button id="card"><img src="evening.webp" alt="Everything you're about to see is a font (the board, the pieces and the rules are all encoded in 1 font file). Click to play."></button>
 
 <script>
 // The font does the chess. This script only turns the font's frames of movement on and off, and types the old games.
@@ -151,5 +158,17 @@ document.getElementById("bare").onclick = e => {      // the same text field wit
   moves.focus()
 }
 
-if (/Firefox/.test(navigator.userAgent)) wait.remove(), document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
+// the light comes back with a click anywhere, or as soon as there is a move
+const card = document.getElementById("card")
+function lift() {
+  if (card.classList.contains("lifted")) return
+  card.classList.add("lifted"); card.tabIndex = -1
+  setTimeout(() => card.hidden = true, 650)
+  moves.focus()
+}
+card.onclick = lift
+moves.addEventListener("input", lift)
+for (const b of buttons) b.addEventListener("click", lift)
+
+if (/Firefox/.test(navigator.userAgent)) wait.remove(), card.remove(), document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
 </script>

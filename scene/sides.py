@@ -1,6 +1,6 @@
 """What lies further along the table. Only seen on wide screens, so only the outer tiles come from this render.
 
-blender -b scene.blend -P scene/sides.py -- ASSETS OUT.png [PERCENT] [SAMPLES]
+blender -b scene.blend -P scene/sides.py -- ASSETS OUT.png [PERCENT] [SAMPLES]      0 PERCENT takes no picture
 """
 import bpy, math, os, sys
 from mathutils import Vector
@@ -58,4 +58,5 @@ S.render.resolution_percentage = int(a[2]) if len(a) > 2 else 100
 S.cycles.samples = int(a[3]) if len(a) > 3 else 320
 S.cycles.adaptive_threshold = .012
 S.render.filepath = OUT
-bpy.ops.render.render(write_still=True)
+if "0" not in a[2:3]:                 # evening.py only wants the things on the table
+    bpy.ops.render.render(write_still=True)

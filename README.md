@@ -35,7 +35,7 @@ Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
 **In Word on the web, in Chrome on a Mac**: use the same `web/CheckmateSansMac.ttf`, version 1.2 or later. Type Checkmate Sans Mac in the font box, set the size to 48 and type. (Older versions drew a second board at the end of the line.) Word makes the first letter a capital, and the font reads `E4` as `e4`. `B4` is still read as a bishop, so a game that starts with `b4` or `b3` needs that letter changed back.
 
-## How the hard part works
+## More Details
 
 A font can hold small replacement rules, meant for things like joining `f` and `i` into one shape. A rule says "when you see these glyphs side by side, swap this one for that one". A font has nowhere to store anything between rules, so the text itself is the memory. The font first turns every typed character into a row of invisible glyphs, one for each question that has to be answered: which piece is meant, where could it have come from, is anything in the way, is the king safe afterwards. Each answer is a swap, and the next rule reads that answer from the glyph to its left. A square remembers who stands on it by looking back along the line for the last glyph that says something about that square. There are about 12,700 of these invisible note glyphs and 2,600 groups of rules.
 

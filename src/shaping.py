@@ -15,8 +15,8 @@ KEYS |= {"n": "key.N", "k": "key.K", "q": "key.Q", "r": "key.R", "o": "key.O", "
          " ": "gap", "\u00a0": "gap", ".": "gap", ",": "gap", ";": "gap", "*": "gap", "/": "key./"}
 
 
-def build(back_tiles, side_tiles, sheet_tiles):
-    """Returns the rules. *_tiles are glyph names of the pieces of photograph that are always there."""
+def build(back_tiles, side_tiles, sheet_tiles, lone_space=True):
+    """Returns the rules. *_tiles are glyph names of the pieces of photograph that are always there. lone_space: does a space with nothing after it draw a board?"""
     R, books = Rules(), {c: Machine(c) for c in "wb"}
     g = R.glyph
     keys = dict(KEYS)
@@ -94,8 +94,10 @@ def build(back_tiles, side_tiles, sheet_tiles):
     # ==== reading what was typed ====================================================
     top = dict(top=True)
     everything = typed | gaps | set(promo.values())
-    R.patterns([([everything], [everything], [], []),
-                ([], [everything], [], [(0, R.multiple({k: ["start", k] for k in typed}))])], **top)
+    begin = [(0, R.multiple({k: ["start", k] for k in typed}))]
+    R.patterns([([everything], [everything], [], [])] +
+               ([] if lone_space else [([], [{"gap"}], [everything], begin), ([], [{"gap"}], [], [])]) +
+               [([], [everything], [], begin)], **top)
     digits = {f"key.{d}" for d in range(1, 10)}
     number = R.single({k: "number" for k in digits | {"key.0", "key.-", "key./"}})
     R.patterns([([gaps], [digits], [], [(0, number)]),

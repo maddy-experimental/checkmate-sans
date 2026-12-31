@@ -10,6 +10,7 @@ EM = 255                                  # one em is 255 picture pixels
 WIDTH, HEIGHT = 1080, 1920
 MAC = "--mac" in sys.argv
 NAME = "Checkmate Sans Mac" if MAC else "Checkmate Sans"
+VERSION = "1.2" if MAC else "1.1"
 
 
 def skeleton(R):
@@ -23,7 +24,7 @@ def skeleton(R):
     fb.setupGlyf({n: empty for n in R.order}, calcGlyphBounds=True)
     fb.setupHorizontalMetrics({n: (0, 0) for n in R.order})
     fb.setupHorizontalHeader(ascent=0, descent=-HEIGHT)
-    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "uniqueFontIdentifier": NAME + " 1.1", "fullName": NAME, "version": "Version 1.1", "psName": NAME.replace(" ", "") + "-Regular"})
+    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "uniqueFontIdentifier": NAME + " " + VERSION, "fullName": NAME, "version": "Version " + VERSION, "psName": NAME.replace(" ", "") + "-Regular"})
     fb.setupOS2(sTypoAscender=0, sTypoDescender=-HEIGHT, usWinAscent=0, usWinDescent=HEIGHT, sTypoLineGap=0)
     fb.setupPost(keepGlyphNames="--plain" in sys.argv)
     return fb
@@ -35,7 +36,7 @@ def pictured():
     from placing import place
     z = zipfile.ZipFile(ROOT / "pictures.zip")
     index, squares = json.loads(z.read("index.json")), json.loads(z.read("squares.json"))
-    R = build(*[[n for n in index if n.startswith(k)] for k in ("back.", "side.", "sheet.")])
+    R = build(*[[n for n in index if n.startswith(k)] for k in ("back.", "side.", "sheet.")], lone_space=not MAC)      # Word ends every line with a space of its own, which drew a second board
     fb = skeleton(R)
     if MAC:     # TextEdit cuts a line off at its width, so the first glyph is as wide as the board and every picture steps back over it
         index = {n: [*p[:2], p[2] - WIDTH, *p[3:]] for n, p in index.items()}

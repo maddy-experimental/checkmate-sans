@@ -46,6 +46,7 @@ def add_pictures_mac(font, pictures):
         pen = TTGlyphPen(None)          # two points: a box with nothing to draw in it
         pen.moveTo((0, -h)); pen.lineTo((w, 0)); pen.closePath()
         font["glyf"][n] = pen.glyph()
+        font["hmtx"][n] = (1, 0)        # Chrome, and so Word on the web, skips a picture that is zero wide
         strike.glyphs[n] = Glyph(glyphName=n, graphicType="png ", imageData=png, originOffsetX=0, originOffsetY=0)
     t = font["sbix"] = newTable("sbix")
     t.version, t.flags, t.strikes = 1, 1, {PPEM: strike}

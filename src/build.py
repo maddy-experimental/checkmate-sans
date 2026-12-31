@@ -15,7 +15,10 @@ NAME = "Checkmate Sans Mac" if MAC else "Checkmate Sans"
 def skeleton(R):
     fb = FontBuilder(EM, isTTF=True)
     fb.setupGlyphOrder(R.order)
-    fb.setupCharacterMap({ord(c): g for c, g in R.keys.items()})
+    keys = dict(R.keys)
+    if MAC:     # Word makes the first letter of a line a capital. B stays the bishop.
+        keys |= {c.upper(): keys[c] for c in "acdefgh"}
+    fb.setupCharacterMap({ord(c): g for c, g in keys.items()})
     empty = Glyph()
     fb.setupGlyf({n: empty for n in R.order}, calcGlyphBounds=True)
     fb.setupHorizontalMetrics({n: (0, 0) for n in R.order})
@@ -38,10 +41,12 @@ def pictured():
         index = {n: [*p[:2], p[2] - WIDTH, *p[3:]] for n, p in index.items()}
         fb.font["hmtx"]["start"] = (WIDTH, 0)
     frames = place(R, index, squares)
-    # "calt" is on unless someone turns it off. The page does that while a piece is in the air, so a mated king waits for the blow.
-    landing = set(R.after_landing)
-    R.top["GSUB"] = [i for i in R.top["GSUB"] if i not in landing]
-    R.compile_into(fb.font, extra={"GSUB": [("ss01", R.wide), ("calt", R.after_landing)], "GPOS": list(frames.items())})
+    features = [("ss01", R.wide)]
+    if not MAC:     # "calt" is on unless someone turns it off. The page does that while a piece is in the air, so a mated king waits for the blow. Word turns it off for good, so the Mac font does without.
+        landing = set(R.after_landing)
+        R.top["GSUB"] = [i for i in R.top["GSUB"] if i not in landing]
+        features.append(("calt", R.after_landing))
+    R.compile_into(fb.font, extra={"GSUB": features, "GPOS": list(frames.items())})
     known = set(R.order)
     (add_pictures_mac if MAC else add_pictures)(fb.font, {n: (z.read(n + ".png"), *index[n][:2]) for n in index if n in known})
     print(len([n for n in known if ("@" in n or ".aside." in n) and not n.startswith("fall") and n not in index and "." not in n[:2]]), "pictures still missing")

@@ -31,7 +31,9 @@ Open http://localhost:8000 and type `e4 e5 Nf3`, or press one of the old games.
 
 **In a text editor**: install `web/CheckmateSans.ttf`, choose Checkmate Sans at about 88 pt, turn spell-check off, and type. It has been tried in GNOME Text Editor and LibreOffice on Linux. Each line of text is its own table.
 
-**In TextEdit on a Mac**: install `web/CheckmateSansMac.ttf` instead and choose Checkmate Sans Mac at 88 pt, or 60 pt in a smaller window. In Edit > Spelling and Grammar, turn off Check Spelling While Typing and Correct Spelling Automatically. It is the same font with two differences: the pictures are stored in Apple's format (`sbix`), and the text is as wide as the board, because TextEdit cuts a line off at its width.
+**In TextEdit on a Mac**: install `web/CheckmateSansMac.ttf` instead and choose Checkmate Sans Mac at 88 pt, or 60 pt in a smaller window. In Edit > Spelling and Grammar, turn off Check Spelling While Typing and Correct Spelling Automatically. It is the same font with a few differences: the pictures are stored in Apple's format (`sbix`), the text is as wide as the board, because TextEdit cuts a line off at its width, and the changes Word needs are in it too.
+
+**In Word on the web, in Chrome on a Mac**: use the same `web/CheckmateSansMac.ttf`. Type a space in an ordinary font and press the left arrow, so the end of the line doesn't draw a second board. Then type Checkmate Sans Mac in the font box, set the size to 48 and type. Word makes the first letter a capital, and the font reads `E4` as `e4`. `B4` is still read as a bishop, so a game that starts with `b4` or `b3` needs that letter changed back.
 
 ## How the hard part works
 

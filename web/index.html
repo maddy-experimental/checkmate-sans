@@ -43,18 +43,9 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
               padding: 12vh max(8vw, calc(50% - 17em)) }
 #moves.bare::selection { background: #4a4238 }
 
-/* The card isn't text. It was photographed on the same table (scene/card.py), so it goes where it lay. */
-#card { position: fixed; pointer-events: none; aspect-ratio: 849 / 573; width: calc(var(--tall) * 849 / 1920);
-        left: calc(50% + var(--tall) * 494 / 1920); bottom: calc(var(--tall) * 744 / 1920) }
-#card img { display: block; width: 100% }
-#card a { position: absolute; pointer-events: auto; left: 10.3%; top: 70.5%; width: 32.6%; height: 11.7% }
-#card a:hover { background: #2a241c1c }
-#card a:focus-visible { outline: 1px solid #2a241c }
-#card[hidden], #moves.bare ~ #card { display: none }
-
 @media (min-aspect-ratio: 2/1) { :root { --tall: var(--room) } #moves:not(.bare) { mask: linear-gradient(90deg, #0000 calc(50% - var(--tall) * .89), #000 calc(50% - var(--tall) * .7) calc(50% + var(--tall) * .7), #0000 calc(50% + var(--tall) * .89)) } }
-@media (max-width: 1270px) { .spare { display: none } }
-@media (max-width: 980px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
+@media (max-width: 1310px) { .spare { display: none } }
+@media (max-width: 1020px) and (min-aspect-ratio: 5/8) { .small { display: none } header { gap: 1.1em } }
 @media (max-width: 810px) { .get { display: none } }
 @media (max-width: 600px) { .wide, .small { display: none } }
 @media (max-width: 480px) { header { font-size: min(15px, 3.7vw) } }
@@ -64,13 +55,10 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
   header { gap: 1.1em; font-size: min(15px, 3.7vw) }
   .wide { display: none }
 }
-/* no table to the right of the board: it lies over the score sheet until the first move, or a tap */
-@media (max-aspect-ratio: 13/10), (max-height: 560px) { #card { pointer-events: auto; width: min(100%, 480px, var(--tall) * .5); left: 50%; bottom: 0; translate: -47% } }
-@media (max-aspect-ratio: 5/8), (max-height: 560px) { #card { width: min(100%, 480px, var(--room) * 1.48) } }
 </style>
 
 <header>
-  <span>Type the moves: e4 e5 Nf3</span>
+  <span><a href="https://github.com/madeline-m-zhang/checkmate-sans#more-details" target="_blank" rel="noopener" title="How it works">This is a font</a>. Type <span class="wide small">a move, like </span>e4</span>
   <span class="wide spare">or play through</span>
   <button data-game="opera">Paris 1858</button>
   <button data-game="immortal" class="small">London 1851</button>
@@ -81,10 +69,6 @@ header :focus-visible { color: #efe6d4; outline: 1px solid; outline-offset: 4px 
 </header>
 <p id="wait" role="status"><span>Setting the table<br>This can take a minute <span id="dots">...</span></span></p>
 <textarea id="moves" autofocus placeholder="1." spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Chess moves"></textarea>
-<aside id="card">
-  <img src="card.webp" alt="What is this? This is a font. The board, the pieces, the handwriting and the rules of chess are all inside one font file. All you see, apart from this card, is a line of text. Type a move, like e4. The font plays it, or crosses it out if it isn't allowed.">
-  <a href="https://github.com/madeline-m-zhang/checkmate-sans#more-details" target="_blank" rel="noopener" aria-label="How it works"></a>
-</aside>
 
 <script>
 // The font does the chess. This script only turns the font's frames of movement on and off, and types the old games.
@@ -149,12 +133,6 @@ document.getElementById("bare").onclick = e => {      // the same text field wit
   e.target.textContent = moves.classList.toggle("bare") ? "Put the font back" : "Take the font off"
   moves.focus()
 }
-
-const card = document.getElementById("card"), covers = matchMedia("(max-aspect-ratio: 13/10), (max-height: 560px)")
-const clear = () => { if (covers.matches) card.hidden = true }
-moves.addEventListener("input", clear)
-card.addEventListener("click", clear)
-for (const b of document.querySelectorAll("[data-game]")) b.addEventListener("click", clear)
 
 if (/Firefox/.test(navigator.userAgent)) wait.remove(), document.querySelector("header").textContent = "Firefox leaves the pictures out of web fonts. Open this page in Chrome or Edge."
 </script>
